@@ -28,7 +28,7 @@ All seven zones are in, with all four eras, time travel, bosses, Metal Sonic, sp
 
 ## Status
 
-V0.083 is an audio prerelease. Its software regression passed: 171 fast checks, 215 full checks and 347 zone and special-stage matrix windows. Console testing is pending. Expect some bugs. Exact results and image hashes are in the [V0.083 release notes](RELEASE-NOTES-V0.083.md). Older versions are in the [changelog](CHANGELOG.md).
+V0.083 is an audio prerelease. Its software regression passed: 171 fast checks, 215 full checks and 347 zone and special-stage matrix windows. A player finished it on a burned CD-R on a Model 1 Saturn ([#1](https://github.com/t3chnaztea/sonic-cd-saturn/issues/1)). Testing on SAROO is pending. Expect some bugs. Exact results and image hashes are in the [V0.083 release notes](RELEASE-NOTES-V0.083.md). Older versions are in the [changelog](CHANGELOG.md).
 
 V0.083 changes the opening movie sound setup and lowers music by 20% relative to effects. The reported movie fault still needs confirmation on a console. V0.082 ran on my Saturn with SAROO on 2026-11-21, including CD++. That hardware result does not cover V0.083.
 
@@ -65,7 +65,7 @@ An optional preset adds five moves inspired by the 2009 Sonic CD++ hack: the Son
 - Many objects, bosses, menus and movies are also compared with the original, picture by picture or state by state. Examples: the credits, D.A. Garden, Visual Mode and the special stages.
 - Player physics has its own test (`tools/test-player.sh`). Classic physics must stay identical when the CD++ code is built in.
 - V0.083 passed 171/171 fast checks, 215/215 full-regression checks and 347/347 zone and special-stage matrix windows. The missing-art scan passed all 70 act/era cases. These are finite test inventories, not proof that every possible game path was tested.
-- Emulator evidence and console evidence are recorded separately. V0.082 ran on my Saturn/SAROO, including CD++. V0.083 still needs its own console test.
+- Emulator evidence and console evidence are recorded separately. V0.082 ran on my Saturn/SAROO, including CD++. V0.083 has one player report from a burned CD-R ([#1](https://github.com/t3chnaztea/sonic-cd-saturn/issues/1)). It still needs a SAROO test.
 
 ## Related project
 
@@ -99,9 +99,10 @@ These stills are V0.078 in Beetle Saturn, scaled 2x. They are emulator captures.
 | Real Saturn + [SAROO](https://github.com/tpunix/SAROO) | Main target. V0.082 ran on my console, including CD++ (2026-11-21). V0.083 console test pending. |
 | Mednafen | Used for manual play during development. |
 | Yaba Sanshiro, Kronos, SSF | Untested. |
-| Burned CD-R, other ODEs | Untested. |
+| Burned CD-R | V0.083 played to the good ending on a Model 1 (MK-80000, VA0), NTSC, composite, with saves and time travel working (player report, 2026-11-29, [#1](https://github.com/t3chnaztea/sonic-cd-saturn/issues/1)). |
+| Other ODEs | Untested. |
 
-The disc header lists every Saturn region (`IP_AREAS JTUBKAEL`), but it has only run on my console. I haven't written down its model, region, video mode or SAROO firmware yet. PAL timing is untested.
+The disc header lists every Saturn region (`IP_AREAS JTUBKAEL`), but it has only run on my console and one player's North American Model 1. I haven't written down its model, region, video mode or SAROO firmware yet. PAL timing is untested.
 
 The build makes one BIN/CUE with 42 tracks: one data track plus CD audio. Load the CUE. The ISO in `dist/iso/` has no music.
 
