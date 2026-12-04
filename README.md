@@ -5,7 +5,8 @@
 # Sonic CD for Sega Saturn
 
 ![CI](https://github.com/t3chnaztea/sonic-cd-saturn/actions/workflows/ci.yml/badge.svg)
-![V0.084: software regression passed](https://img.shields.io/badge/V0.084-software%20regression%20passed-2ea44f)
+![Release: V0.083](https://img.shields.io/badge/release-V0.083-2ea44f)
+![Prerelease: V0.084](https://img.shields.io/badge/prerelease-V0.084-orange)
 ![Saturn console test: V0.082 works](https://img.shields.io/badge/Saturn%20console%20test-V0.082%20works-2ea44f)
 
 I'm a software developer by day. I make retro game projects on the side. You might know me from the Snatcher "uncensored" patcher. That was a quick side project; I've been working on this Sonic CD port for months.
@@ -28,11 +29,11 @@ All seven zones are in, with all four eras, time travel, bosses, Metal Sonic, sp
 
 ## Status
 
-V0.084 is a MiSTer compatibility prerelease. Its software regression passed: 217 full checks and 347 zone and special-stage matrix windows. Expect some bugs. Exact results and image hashes are in the [V0.084 release notes](RELEASE-NOTES-V0.084.md). Older versions are in the [changelog](CHANGELOG.md).
+[V0.083](https://github.com/t3chnaztea/sonic-cd-saturn/releases/tag/v0.083) is the current release. A player finished it on a burned CD-R in a Model 1 Saturn ([#1](https://github.com/t3chnaztea/sonic-cd-saturn/issues/1)). [V0.084](https://github.com/t3chnaztea/sonic-cd-saturn/releases/tag/v0.084) is a MiSTer compatibility prerelease. Its software regression passed: 217 full checks and 347 zone and special-stage matrix windows. Nobody has run it on a console yet. Expect some bugs. Exact results and image hashes are in the [V0.084 release notes](RELEASE-NOTES-V0.084.md). Older versions are in the [changelog](CHANGELOG.md).
 
 V0.084 compresses the movie graphics losslessly so the disc image ends before the CD block's security-ring check. V0.083 ran past it, so the MiSTer Saturn core opened the CD player instead of the game ([#2](https://github.com/t3chnaztea/sonic-cd-saturn/issues/2)). The music tracks are byte-identical to V0.083. V0.083 changed the opening movie sound setup and lowered music by 20% relative to effects. A player finished V0.083 on a burned CD-R on a Model 1 Saturn ([#1](https://github.com/t3chnaztea/sonic-cd-saturn/issues/1)). V0.082 ran on my Saturn with SAROO on 2026-11-21, including CD++. Those hardware results don't cover V0.084.
 
-The [Easy Patcher](https://t3chnaztea.github.io/sonic-cd-saturn/web/patcher/) builds V0.084 in desktop Chrome from your own Japanese disc, U.S. disc and U.S. Sega CD BIOS. Nothing is uploaded. It checks your files first, and you only get a download if the result matches the build I tested, byte for byte. Allow about 45 minutes and at least 4 GiB of spare memory. The time depends on your computer. Each disc has to be in the dump layout the page asks for. You can also build from source (see [Building](#building)).
+The [Easy Patcher](https://t3chnaztea.github.io/sonic-cd-saturn/web/patcher/) builds the V0.084 prerelease in desktop Chrome from your own Japanese disc, U.S. disc and U.S. Sega CD BIOS. Nothing is uploaded. It checks your files first, and you only get a download if the result matches the build I tested, byte for byte. Allow about 45 minutes and at least 4 GiB of spare memory. The time depends on your computer. Each disc has to be in the dump layout the page asks for. To build V0.083, download the patcher zip from the [V0.083 release](https://github.com/t3chnaztea/sonic-cd-saturn/releases/tag/v0.083), unzip it, run `python3 -m http.server 8082 --bind 127.0.0.1` in that folder and open http://127.0.0.1:8082/web/patcher/. You can also build from source (see [Building](#building)).
 
 **Step 23 is slow.** `background_tables.py` took about 15–17 minutes on my M4 Mac. Several minutes between updates can be normal. The patcher now shows substep progress, elapsed time, a running log and an estimated countdown for that step. The estimate can run past zero on slower machines. Keep the tab open and your computer awake. Refreshing starts the conversion over.
 
@@ -96,7 +97,7 @@ These stills are V0.078 in Beetle Saturn, scaled 2x. They are emulator captures.
 | Target | State |
 | --- | --- |
 | Beetle Saturn (libretro) | Emulator checks run here. V0.084 passes its software regression. |
-| Real Saturn + [SAROO](https://github.com/tpunix/SAROO) | Main target. V0.082 ran on my console, including CD++ (2026-11-21). V0.084 console test pending. |
+| Real Saturn + [SAROO](https://github.com/tpunix/SAROO) | Main target. V0.082 ran on my console, including CD++ (2026-11-21). V0.083 finished on a Model 1 from a burned CD-R ([#1](https://github.com/t3chnaztea/sonic-cd-saturn/issues/1)). V0.084 console test pending. |
 | Mednafen | Used for manual play during development. |
 | MiSTer Saturn core | V0.083 opened the CD player ([#2](https://github.com/t3chnaztea/sonic-cd-saturn/issues/2)). V0.084 boots to the title in Ymir with the real CD block firmware (1.05 and 1.06). Untested on a MiSTer. |
 | Yaba Sanshiro, Kronos, SSF | Untested. |
