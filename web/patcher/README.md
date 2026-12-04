@@ -3,15 +3,15 @@
 The page takes three groups of local files: the supported Japanese split-track
 BIN/CUE, the supported U.S. BIN/CUE, and the U.S. Sega CD BIOS. A Web Worker runs
 Python converters and local WebAssembly tools. Download links require the
-accepted V0.083 hashes:
+accepted V0.084 hashes:
 
-- BIN: 8ef64ccd07739b3e6e00fd424409000b54d629c6470e1f5865cc3cec4d703d86
-- CUE: 10f35a87674de372bc4b217a4e877f5321aa683afda91eab18df2df331d04337
+- BIN: 23787536c65952493b556e04f664ab57b3381149a2f11eab1673e912f057e52f
+- CUE: 43042998c6980ff5b5c6203ea395034d80882a2fed3786e064ee654c619e22e2
 
 Implementation and verification gates are tracked in
 [IMPLEMENTATION.md](IMPLEMENTATION.md). A prepared site package requires a
 passing audit. Source files alone do not provide a recipe.scsp deployment file.
-V0.083 is a prerelease pending a console test. Publication remains gated by the release checks.
+V0.084 is a prerelease pending a console test. Publication remains gated by the release checks.
 
 ## Inputs and operation
 

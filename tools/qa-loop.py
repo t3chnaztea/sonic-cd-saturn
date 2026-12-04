@@ -101,6 +101,10 @@ commands.append(['python3','tools/test_ww_boss_plc_art.py'])
 commands.append(['python3','tools/test_ww3_boss_entry_emulator.py'])
 commands.append(['python3','tools/test_ww3_boss_full_emulator.py'])
 commands.append(['python3','tools/test_japanese_music.py'])
+# Movies in stream format 2 decode in place, byte for byte, with the player's decoder (src/fmv_lz.h).
+commands.append(['python3','tools/test_fmv_lz.py'])
+# The disc image ends before the CD block's security-ring reads (GitHub issue #2, MiSTer).
+if suite_mode=='fast':commands.append(['python3','tools/check_ring_cap.py'])
 commands.append(['bash','tools/test-save.sh'])
 commands.append(['bash','tools/test-time-attack.sh'])
 commands.append(['bash','tools/test-cc-bobin.sh'])
@@ -213,7 +217,7 @@ commands.append(['bash','tools/test-sonic-view.sh'])
 commands.append(['bash','tools/test-act-pacing.sh'])
 for script in ['tools/test-world.sh']:
     if (ROOT/script).exists():commands.append(['bash',script])
-if suite_mode=='full':commands += [['python3','tools/test_disc_dependency.py'],['python3','tools/package.py'],['bash','tools/test-emulator.sh'],['bash','tools/test-title-emulator.sh'],['bash','tools/test-stage-load-failure.sh'],['bash','tools/test-audio.sh'],['bash','tools/test-audio-diagnostics.sh'],['python3','tools/test_zone_music.py'],['bash','tools/test-world-emulator.sh'],['bash','tools/test-act-emulator.sh'],['bash','tools/test-act2-emulator.sh'],['bash','tools/test-act3-emulator.sh'],['bash','tools/test-sequence-emulator.sh'],['bash','tools/test-bigring-emulator.sh'],['bash','tools/test-special-emulator.sh'],['bash','tools/test-special-game-emulator.sh']]
+if suite_mode=='full':commands += [['python3','tools/test_disc_dependency.py'],['python3','tools/package.py'],['python3','tools/check_ring_cap.py'],['bash','tools/test-emulator.sh'],['bash','tools/test-title-emulator.sh'],['bash','tools/test-stage-load-failure.sh'],['bash','tools/test-audio.sh'],['bash','tools/test-audio-diagnostics.sh'],['python3','tools/test_zone_music.py'],['bash','tools/test-world-emulator.sh'],['bash','tools/test-act-emulator.sh'],['bash','tools/test-act2-emulator.sh'],['bash','tools/test-act3-emulator.sh'],['bash','tools/test-sequence-emulator.sh'],['bash','tools/test-bigring-emulator.sh'],['bash','tools/test-special-emulator.sh'],['bash','tools/test-special-game-emulator.sh']]
 # Pencil test (Visual Mode): PTEST.FMV against the retail PTEST.MMD run in the Sega CD core
 # (tools/fmv_retail.py ptest): every picture, pacing, fades, screens, back to the menu.
 if suite_mode=='full':commands.append(['python3','tools/test_fmv_emulator.py'])

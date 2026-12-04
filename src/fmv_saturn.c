@@ -4,11 +4,12 @@
 
 #include "fmv_fe_names.h"
 #include "fmv_saturn.h"
+#include "fmv_lz.h"
 #include "fmv_stm.h"
 #include "cd_root.h"
 
 #ifndef SCD_ZONE_OVERLAY
-volatile uint32_t scd_fmv_mailbox[16];
+volatile uint32_t scd_fmv_mailbox[FMV_MAILBOX_WORDS];
 volatile uint16_t scd_fmv_log[FMV_LOG_ENTRIES];
 #endif
 
@@ -65,11 +66,19 @@ typedef struct {
     uint32_t pcm_samples;
     uint32_t res_off[FMV_RES_COUNT], res_len[FMV_RES_COUNT];
     uint8_t table[2048 - 128]; /* per packet: fmv_packet_type_t << 4 | frames */
+    uint8_t lz[FMV_SAT_MAX_PACKETS];  /* per packet: graphics sectors on disc (FMV_SAT_LZ_COUNTS) */
     const uint8_t *res;
     /* CD reader */
-    uint32_t next_sector;      /* packet-relative sector still in the CD block */
+    uint32_t next_sector;      /* stream sectors taken from the CD block */
+    unsigned rd_p, rd_r;       /* the next one: packet and sector within it */
     int gfx_packet[2];         /* packet held by each LWRAM buffer, -1 none */
     unsigned gfx_have[2];      /* its sectors transferred */
+    int gfx_done[2];           /* its graphics decoded (raw packets: once transferred) */
+    /* graphics decoder (src/fmv_lz.h), one buffer at a time */
+    fmv_lz_t dec;
+    int dec_active, dec_buf;
+    uint32_t dec_ticks, dec_max, dec_total, dec_packets, dec_step_max;
+    uint32_t field_t0;   /* FRT at the last V-blank wait's return */
     uint32_t sectors_read;
     int cd_error;
     /* audio clock */
@@ -116,7 +125,7 @@ typedef struct {
 #ifdef SCD_ZONE_OVERLAY
 /* The player state and the header sector live in low work RAM after the
    resources, inside the range the movie owns: no resident RAM. */
-#define FMV_LWRAM_HEAD (FMV_LWRAM_STATE + 64u)
+#define FMV_LWRAM_HEAD (FMV_LWRAM_STATE + 4u * FMV_MAILBOX_WORDS)
 #define st (*(fmv_state_t *)(FMV_LWRAM_HEAD + 2048u))
 _Static_assert(LWRAM_RES + RES_MAX <= FMV_LWRAM_STATE, "FMV resources overlap the player state");
 _Static_assert(FMV_LWRAM_HEAD + 2048u + sizeof(fmv_state_t) <= FMV_LWRAM_LOG, "FMV state overlaps the picture log");
@@ -301,16 +310,18 @@ static void wait_vblank(void)
     while (!(FMV_TVSTAT & 8u))
         audio_pos();
     vdp2_sync_wait();
+    st.field_t0 = frt_now();
 }
 
 /* ---- CD reader ----------------------------------------------------------- */
-/* Packet p is sectors [75p, 75p + 75): 16 PCM sectors (chunk p, ring half
- * p & 1), then 59 graphics sectors (LWRAM buffer p & 1). A sector leaves the
- * CD block only when its destination is free; until then the block holds it
- * and pauses the drive when full. */
-static int sector_ready(uint32_t s, uint32_t pos)
+/* Packet p is 16 PCM sectors (chunk p, ring half p & 1), then st.lz[p]
+ * graphics sectors for LWRAM buffer p & 1: the raw 59, or an LZ block that
+ * goes to the end of the buffer and decodes in place (lz_service). A sector
+ * leaves the CD block only when its destination is free; until then the block
+ * holds it and pauses the drive when full. */
+#define GFX_RAW (st.packet_sectors - st.pcm_sectors)
+static int sector_ready(unsigned p, unsigned r, uint32_t pos)
 {
-    unsigned p = s / st.packet_sectors, r = s % st.packet_sectors;
     if (r < st.pcm_sectors) {
         /* Ring half p & 1 held chunk p - 2: wait until it has played, with a
          * 4 KB block of margin for the slot's read-ahead. */
@@ -327,18 +338,16 @@ static int sector_ready(uint32_t s, uint32_t pos)
 
 static void cd_service(unsigned budget)
 {
-    uint32_t total = st.packets * st.packet_sectors;
-    while (budget && st.next_sector < total && !st.cd_error) {
+    while (budget && st.rd_p < st.packets && !st.cd_error) {
         uint32_t pos = audio_pos();
-        if (!sector_ready(st.next_sector, pos))
+        unsigned p = st.rd_p, r = st.rd_r, len = st.pcm_sectors + st.lz[p];
+        if (!sector_ready(p, r, pos))
             return;
         int ready = cd_block_cmd_sector_number_get(0);
         if (ready <= 0)
             return;
-        uint32_t s = st.next_sector;
-        unsigned p = s / st.packet_sectors, r = s % st.packet_sectors;
         /* Contiguous run to one destination. */
-        unsigned run = r < st.pcm_sectors ? st.pcm_sectors - r : st.packet_sectors - r;
+        unsigned run = r < st.pcm_sectors ? st.pcm_sectors - r : len - r;
         if (run > (unsigned)ready)
             run = (unsigned)ready;
         if (run > budget)
@@ -351,8 +360,9 @@ static void cd_service(unsigned budget)
             if (st.gfx_packet[b] != (int)p) {
                 st.gfx_packet[b] = (int)p;
                 st.gfx_have[b] = 0;
+                st.gfx_done[b] = 0;
             }
-            dst = (uint8_t *)(LWRAM_GFX(b) + (r - st.pcm_sectors) * 2048u);
+            dst = (uint8_t *)(LWRAM_GFX(b) + (GFX_RAW - st.lz[p] + r - st.pcm_sectors) * 2048u);
         }
         int ret = cd_block_transfer_data(0, 0, dst, run * 2048u);
         if (ret) {
@@ -360,8 +370,16 @@ static void cd_service(unsigned budget)
             scd_fmv_mailbox[13] = (uint32_t)ret;
             return;
         }
-        if (r >= st.pcm_sectors)
+        if (r >= st.pcm_sectors) {
             st.gfx_have[p & 1] += run;
+            if (st.gfx_have[p & 1] == GFX_RAW)
+                st.gfx_done[p & 1] = 1;   /* stored raw */
+        }
+        st.rd_r += run;
+        if (st.rd_r == len) {
+            st.rd_p++;
+            st.rd_r = 0;
+        }
         st.next_sector += run;
         st.sectors_read += run;
         budget -= run;
@@ -371,7 +389,55 @@ static void cd_service(unsigned budget)
 static int gfx_loaded(unsigned p)
 {
     int b = (int)(p & 1);
-    return st.gfx_packet[b] == (int)p && st.gfx_have[b] >= st.packet_sectors - st.pcm_sectors;
+    return st.gfx_packet[b] == (int)p && st.gfx_done[b];
+}
+
+/* Decodes transferred LZ packets in place, the older buffer first, in
+ * FMV_LZ_CHUNK steps (about 1 ms each) until FMV_LZ_FIELD_TICKS after the
+ * field's V-blank, so the loop still reaches the next V-blank in time (one 8 KB
+ * step took 17 ms, longer than a field). FMV_LZ_UNTIMED: no limit. */
+#define FMV_LZ_CHUNK 512u
+#define FMV_LZ_FIELD_TICKS 43700u   /* 13 ms of the 16.7 ms field (FRT_HZ / 59.94 = 56,044) */
+#define FMV_LZ_UNTIMED 0xFFFFFFFFu
+#define FMV_LZ_ERROR 0xAB
+static void lz_service(uint32_t until)
+{
+    uint32_t t0 = frt_now();
+    for (;;) {
+        if (st.cd_error || frt_now() - st.field_t0 >= until)
+            break;
+        if (!st.dec_active) {
+            int pick = -1;
+            for (int b = 0; b < 2; b++)
+                if (st.gfx_packet[b] >= 0 && !st.gfx_done[b] && st.gfx_have[b] == st.lz[st.gfx_packet[b]] &&
+                    (pick < 0 || st.gfx_packet[b] < st.gfx_packet[pick]))
+                    pick = b;
+            if (pick < 0)
+                break;
+            fmv_lz_begin(&st.dec, (uint8_t *)LWRAM_GFX(pick), GFX_RAW * 2048u, (GFX_RAW - st.lz[st.gfx_packet[pick]]) * 2048u);
+            st.dec_buf = pick;
+            st.dec_active = 1;
+            st.dec_ticks = 0;
+        }
+        uint32_t s0 = frt_now();
+        int r = fmv_lz_step(&st.dec, FMV_LZ_CHUNK);
+        st.dec_ticks += frt_now() - s0;
+        if (r < 0) {
+            st.dec_active = 0;
+            st.cd_error = FMV_LZ_ERROR;
+            scd_fmv_mailbox[13] = FMV_LZ_ERROR;
+        } else if (r) {
+            st.gfx_done[st.dec_buf] = 1;
+            st.dec_active = 0;
+            st.dec_packets++;
+            st.dec_total += st.dec_ticks;
+            if (st.dec_ticks > st.dec_max)
+                st.dec_max = st.dec_ticks;
+        }
+    }
+    uint32_t dt = frt_now() - t0;
+    if (until != FMV_LZ_UNTIMED && dt > st.dec_step_max)
+        st.dec_step_max = dt;
 }
 
 /* ---- Timeline --------------------------------------------------------- */
@@ -643,9 +709,16 @@ static int stream_open(fmv_id_t id)
     if (st.kind == FMV_STREAM_ENDING && (!st.roll_speed || !st.still_tiles || !st.end_wait || st.packets < 2 || 0xA6u + st.still_tiles > CELL_MD_TILES ||
                                          st.still_tiles * FMV_TILE_BYTES + FMV_HEADER_BYTES > GFX_BYTES))
         return -3;
-    if (st.packets > sizeof st.table)
+    if (st.packets > sizeof st.table || st.packets > FMV_SAT_MAX_PACKETS)
         return -3;
     memcpy(st.table, head + 128, st.packets);
+    memcpy(st.lz, head + FMV_SAT_LZ_COUNTS, st.packets);
+    uint32_t stream_sectors = 0;
+    for (unsigned p = 0; p < st.packets; p++) {
+        if (!st.lz[p] || st.lz[p] > GFX_RAW)
+            return -3;
+        stream_sectors += st.pcm_sectors + st.lz[p];
+    }
     if (header_sectors > 1) {
         const unsigned want = mute ? (unsigned)FMV_PRES_COUNT : (unsigned)FMV_RES_COUNT;
         if ((header_sectors - 1) * 2048u > RES_MAX || count != want)
@@ -664,7 +737,7 @@ static int stream_open(fmv_id_t id)
     }
     st.fad = e->starting_fad + header_sectors;
     if (cd_block_cmd_selector_reset(0, 0) || cd_block_cmd_cd_dev_connection_set(0) ||
-        cd_block_cmd_disk_play(0, st.fad, (int32_t)(st.packets * st.packet_sectors)))
+        cd_block_cmd_disk_play(0, st.fad, (int32_t)stream_sectors))
         return -2;
     return 0;
 }
@@ -687,6 +760,10 @@ static void publish(uint32_t pos)
     m[8] = st.field;
     m[9] = st.max_error;
     m[10] = st.sectors_read;
+    m[16] = st.dec_max;
+    m[17] = st.dec_total;
+    m[18] = st.dec_packets;
+    m[19] = st.dec_step_max;
     m[11] = st.not_ready;
     m[12] = st.credits_steps;
     m[15] = st.shown_packet;
@@ -819,6 +896,7 @@ static int ptest_play(void)
         scd_fmv_mailbox[12] = phase << 8 | step;
         ptest_prepare();
         cd_service(12);
+        lz_service(FMV_LZ_FIELD_TICKS);
         if (st.cd_error)
             return -2;
         wait_vblank();
@@ -945,7 +1023,7 @@ static int fmv_play_stream(fmv_id_t id)
      * (FMV_LWRAM_STATE), which nothing else clears and which holds pack data
      * or power-on garbage: words written only on some paths ([13] CD error,
      * [14]) would report stale values. Words 0-2 are the caller's request. */
-    for (unsigned i = 3; i < 16; i++)
+    for (unsigned i = 3; i < FMV_MAILBOX_WORDS; i++)
         scd_fmv_mailbox[i] = 0;
     for (unsigned i = 0; i < FMV_LOG_ENTRIES; i++)
         scd_fmv_log[i] = 0;
@@ -969,14 +1047,16 @@ static int fmv_play_stream(fmv_id_t id)
 
     /* Preload PCM chunks 0 and 1 and packet 0's graphics, then start the slot
      * with the first picture already in its buffer. */
-    uint32_t need = st.packets > 1 ? FMV_SAT_PACKET_SECTORS + FMV_SAT_PCM_SECTORS : FMV_SAT_PACKET_SECTORS;
     /* A drive that delivers nothing (a failed seek or read) ends the movie as a CD
      * error after FMV_PRELOAD_VBLANKS instead of waiting forever: the callers then
      * go on as for any failed movie (ending fallback card, back to the title). At
      * 1x the preload takes about 1.2 s. */
     unsigned waited = 0, was_blank = FMV_TVSTAT & 8u;
-    while (st.next_sector < need && !st.cd_error) {
-        cd_service(need - st.next_sector);
+    while (!(gfx_loaded(0) && (st.packets == 1 || st.rd_p >= 2 || (st.rd_p == 1 && st.rd_r >= FMV_SAT_PCM_SECTORS))) &&
+           !st.cd_error) {
+        /* Up to packet 1's PCM: the reader stops at buffer 0 (packet 2) on its own. */
+        cd_service(st.rd_p == 0 ? 64u : FMV_SAT_PCM_SECTORS - st.rd_r);
+        lz_service(FMV_LZ_UNTIMED);
         unsigned blank = FMV_TVSTAT & 8u;
         if (blank && !was_blank && ++waited >= FMV_PRELOAD_VBLANKS) {
             st.cd_error = FMV_CD_TIMEOUT;
@@ -1093,6 +1173,7 @@ static int fmv_play_stream(fmv_id_t id)
         /* Refill: the hidden buffer, then the CD. */
         prepare_next();
         cd_service(12);
+        lz_service(FMV_LZ_FIELD_TICKS);
 
         if (st.cd_error) {
             result = -2;

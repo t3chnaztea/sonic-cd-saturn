@@ -228,7 +228,9 @@ def main():
                         'cd_error': end[13], 'first_picture_field': log[0], 'last_picture_field': log[-1]}
     if end[5] != PICTURES or end[3] != PICTURES - 1 or retail['pictures_shown'] != PICTURES or retail['last_index'] != PICTURES - 1:
         return fail(f"pictures: Saturn {end[5]} (last {end[3]}), retail {retail['pictures_shown']}", out)
-    if end[11] or end[7] or end[13] or end[10] != PICTURES * 5:
+    # Format 2 (tools/fmv_convert.py pack): the sectors read are the stored ones, header bytes 1152+.
+    stored = sum((ROOT / 'cd/PTEST.FMV').read_bytes()[1152:1152 + PICTURES])
+    if end[11] or end[7] or end[13] or end[10] != stored:
         return fail(f"stream: not ready {end[11]}, late fields {end[7]}, CD error {end[13]}, sectors {end[10]}", out)
     if any(b <= a for a, b in zip(log, log[1:])):
         return fail('picture log not increasing', out)
