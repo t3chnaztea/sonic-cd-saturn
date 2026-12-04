@@ -79,6 +79,8 @@ int fmv_test_boot(void);
  * [10] sectors read    [11] times a picture's data was not ready when due
  * [12] staff-roll steps (MD V-blanks)  [13] last CD error  [14] field of the last swap
  * [15] packet of the picture shown
+ * [16] most FRT ticks one packet's graphics took to decode  [17] FRT ticks of all decodes
+ * [18] packets decoded  [19] most FRT ticks of one field's decode (lz_service)
  * Endings, after the stream: [3] FMV_CARD_PICTURE | phase << 16 | count for the
  * "PRESENTED BY SEGA" card (phase 1 fading the end screen out, 2 loading, 3 fading
  * in, 4 holding, 5 fading out; count: steps or V-blanks in the phase)
@@ -86,6 +88,7 @@ int fmv_test_boot(void);
  * |display - due| in FRT ticks, [12] fade: phase << 8 | step (phase 1 fading
  * in, 2 playing, 3 fading out), and FMV_LWRAM_LOG holds the field (16 bits)
  * each picture was swapped in, [8] counting from 0 at fade step 0. */
+#define FMV_MAILBOX_WORDS 32u
 #ifdef SCD_ZONE_OVERLAY
 /* Saturn build: the mailbox and the player state sit in low work RAM after the
  * stream resources (LWRAM_RES + 32 KB), cache-through for the harness. The
@@ -97,7 +100,7 @@ int fmv_test_boot(void);
 #define FMV_LWRAM_LOG (FMV_LWRAM_STATE + 0x3000u)   /* up to 2 KB, cache-through */
 #define scd_fmv_log ((volatile uint16_t *)(FMV_LWRAM_LOG | 0x20000000u))
 #else
-extern volatile uint32_t scd_fmv_mailbox[16];
+extern volatile uint32_t scd_fmv_mailbox[FMV_MAILBOX_WORDS];
 extern volatile uint16_t scd_fmv_log[1024];
 #endif
 #define FMV_LOG_ENTRIES 1024u
@@ -108,7 +111,12 @@ extern volatile uint16_t scd_fmv_log[1024];
 
 /* Stream format (tools/fmv_convert.py). */
 #define FMV_SAT_MAGIC 0x53464D56u   /* "SFMV" */
-#define FMV_SAT_VERSION 1u
+#define FMV_SAT_VERSION 2u
+/* Format 2: header byte FMV_SAT_LZ_COUNTS + p is the number of graphics sectors
+   packet p stores after its PCM sectors: an in-place LZ block (src/fmv_lz.h),
+   or the raw sectors when it equals the raw count (59; pencil test 5). */
+#define FMV_SAT_LZ_COUNTS 1152u
+#define FMV_SAT_MAX_PACKETS (2048u - FMV_SAT_LZ_COUNTS)
 #define FMV_SAT_PACKET_SECTORS 75u
 #define FMV_SAT_PCM_SECTORS 16u
 #define FMV_SAT_CHUNK_BYTES (FMV_SAT_PCM_SECTORS * 2048u)

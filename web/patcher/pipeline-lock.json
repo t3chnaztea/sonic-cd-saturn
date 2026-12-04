@@ -4,7 +4,7 @@
     {
       "path": "Makefile",
       "bytes": 8260,
-      "sha256": "3fa30d81808531c18c0eaf799aaed60e42f838090dd98eb02e765382de18053b"
+      "sha256": "d9493acda4fbce0fe02e41a7dfbdcfbb1f2516341464b8c8b115da17ce6eed06"
     },
     {
       "path": "sources.lock.json",
@@ -283,18 +283,23 @@
     },
     {
       "path": "src/fmv_fe_names.h",
-      "bytes": 2437,
-      "sha256": "0b394eae0691b5a30249634ed87dee0c6edd891b93f873819ca3f9264c2df799"
+      "bytes": 2546,
+      "sha256": "2b592ef1858880ddecb53cc3ab8695c76906af4fe63aad12f464a8dfcc6694aa"
+    },
+    {
+      "path": "src/fmv_lz.h",
+      "bytes": 4317,
+      "sha256": "e17088dc031d7fdb22f1d6b123ce386178b549dd2a8d55e64d76e0e65fbcb5c0"
     },
     {
       "path": "src/fmv_saturn.c",
-      "bytes": 49576,
-      "sha256": "da97a6fe53899be8eaf4f58545fcb489cde96794245ad33e4742ec302604e2be"
+      "bytes": 52911,
+      "sha256": "3ac228331de0cd80aceccb9deb0c41aced2360ef2b8209f7c7d070d8481c9a3b"
     },
     {
       "path": "src/fmv_saturn.h",
-      "bytes": 7594,
-      "sha256": "14964d46af3919004b6dd3ac949d7ea049ba0a9ed528c7eb81e7e8e7d39b8669"
+      "bytes": 8133,
+      "sha256": "9638d4d096f3691bf6d9cbe26c5f6ef783a7df3ae7bb34290c79239e3a7fe59d"
     },
     {
       "path": "src/fmv_stm.c",
@@ -1129,7 +1134,7 @@
     {
       "path": "tools/audit-recipe.py",
       "bytes": 23919,
-      "sha256": "12423005a84f1a237a83a0c2ab90c1fc0909703f8c6d3373a85737324459090b"
+      "sha256": "7d692b1ddfd79e4da649e68c9d11474a26acca1b282950a773353daa737052d8"
     },
     {
       "path": "tools/audit-relocation.py",
@@ -1552,6 +1557,11 @@
       "sha256": "0a8e48d38d50ca075d55cd44807f80c57ec6d2b2bcacd2046a874ab5e2e7b520"
     },
     {
+      "path": "tools/check_ring_cap.py",
+      "bytes": 1632,
+      "sha256": "b4cb2e1e5b0363ec2db2412bbb34c49557d89e882e7eb43709986763be8c9a06"
+    },
+    {
       "path": "tools/check_sequence.py",
       "bytes": 5126,
       "sha256": "92cd0c63cdae374df764e90f760bcac3410fbd598babcc15b35b6d69a9bd889b"
@@ -1678,8 +1688,8 @@
     },
     {
       "path": "tools/fmv_convert.py",
-      "bytes": 18647,
-      "sha256": "901c14ef0d549a22150a34a11b2d742f1928526a1e0e31f2f2b365acd089a800"
+      "bytes": 24827,
+      "sha256": "339658c72193ee00e64096b4b9ad9bd3fa52f0d1e1c24e3015c95895389e41f1"
     },
     {
       "path": "tools/fmv_extract.py",
@@ -1764,7 +1774,7 @@
     {
       "path": "tools/make-recipe-bundle.py",
       "bytes": 10980,
-      "sha256": "f7f1c654ec0a4e50565de6a2c94531151bd093897dee341eafea883d41800da3"
+      "sha256": "35f8a038de91b09e7204b7742a89fa6f5a3c43026b03c90935af27358edd04bf"
     },
     {
       "path": "tools/mm_host_objects.py",
@@ -2643,8 +2653,8 @@
     },
     {
       "path": "tools/zone_release_evidence.py",
-      "bytes": 10622,
-      "sha256": "8b89bc804b1fafb6f6e51c779871df60a856629488e5daa993049428bce553e1"
+      "bytes": 10647,
+      "sha256": "e6d4f1aae03773d967e70babeebe566e5df6c21e54a36393b02607b7b4c32b5a"
     }
   ],
   "references": [

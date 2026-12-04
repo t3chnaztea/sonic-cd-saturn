@@ -30,6 +30,17 @@ PTEST.FMV (kind 2, the mute format of SP.asm ReadMuteFMVSectors) has no PCM:
                 $3E8), its 40 x 28 map (VRAM $A000) and the 8-step fade table
                 of palette line 1
   then one 5-sector bank per picture shown, byte for byte from PTEST.STM.
+
+That raw layout is format 1. The files written to cd/ are format 2 (pack()): the
+header's version is 2 and header byte 1152 + p holds g, the number of graphics
+sectors packet p stores (59, or 5 for PTEST; fewer when compressed). Each packet
+keeps its PCM sectors as they are and stores its graphics as one LZ4-style block
+(src/fmv_lz.h), zero-padded in front to whole sectors, or raw when g is the full
+count. The player decodes the block in place at the end of the packet's graphics
+buffer, so pack() keeps a packet compressed only if that decode never overtakes
+its input. Format 2 decodes to format 1 byte for byte (tools/test_fmv_lz.py).
+It shortens the disc image so it ends before the CD block's security-ring reads
+(tools/check_ring_cap.py, GitHub issue #2).
 """
 import hashlib
 import json
@@ -48,7 +59,9 @@ SECTOR, CYCLE_SECTORS, PCM_SECTORS = 2048, 75, 16
 CYCLE = SECTOR * CYCLE_SECTORS
 PCM_PER_PACKET = 8 * 0xFFF
 CHUNK = PCM_SECTORS * SECTOR
-MAGIC, VERSION = b'SFMV', 1
+MAGIC, VERSION = b'SFMV', 1   # the raw layout above; pack() writes format 2
+PACKED_VERSION = 2
+LZ_COUNTS = 1152   # format 2 header: graphics sectors per packet (src/fmv_saturn.h FMV_SAT_LZ_COUNTS)
 STREAMS = [('OPN.STM', 'OPN.FMV', 0, 0), ('GOODEND.STM', 'GOODEND.FMV', 1, 0x7F),
            ('BADEND.STM', 'BADEND.FMV', 1, 0), ('PTEST.STM', 'PTEST.FMV', 2, 0)]
 MUTE_BANK = 5 * SECTOR
@@ -327,6 +340,157 @@ def convert(stm, kind, ending_id, mmd):
     return bytes(out), info
 
 
+# ---- Format 2: lossless graphics compression (src/fmv_lz.h decodes it) ----
+# The disc must end before the CD block's security-ring reads (FAD 299,300,
+# Saturn_MiSTer rtl/cdb10*.mif): drives that answer ring data only past the
+# image's end (MiSTer) otherwise boot the disc as a music CD. Each packet keeps
+# its PCM sectors raw (they go straight to the SCSP ring) and stores its
+# graphics sectors as one LZ4 block in g whole sectors, zero bytes first so
+# the block ends with its last sector (a stream's first token has literals, so
+# it is never 0); header byte LZ_COUNTS + p holds g, and g == the raw count
+# means stored raw. The player transfers the g sectors to the end of the
+# packet's graphics buffer and decodes forward in place, so every packet must
+# pass inplace_ok.
+def lz_compress(src):
+    n, out, table, i, anchor = len(src), bytearray(), {}, 0, 0
+    # Unlike LZ4, a match may run to the last byte and end the stream: the in-place
+    # decode needs it (trailing literals put their token past the output's end).
+    limit = n - 4
+
+    def length(v):
+        while v >= 255:
+            out.append(255)
+            v -= 255
+        out.append(v)
+    while i < limit:
+        key = src[i:i + 4]
+        cand = table.get(key)
+        table[key] = i
+        if cand is None or i - cand > 65535:
+            i += 1
+            continue
+        m, maxl, step = 4, n - i, 256
+        while m < maxl:
+            s = min(step, maxl - m)
+            if src[cand + m:cand + m + s] == src[i + m:i + m + s]:
+                m += s
+                step *= 2
+            elif s <= 8:
+                while m < maxl and src[cand + m] == src[i + m]:
+                    m += 1
+                break
+            else:
+                step = max(8, s // 2)
+        lit = i - anchor
+        out.append(min(lit, 15) << 4 | min(m - 4, 15))
+        if lit >= 15:
+            length(lit - 15)
+        out += src[anchor:i]
+        out += struct.pack('<H', i - cand)
+        if m - 4 >= 15:
+            length(m - 19)
+        for j in range(i + 1, i + m, 64):   # a few positions inside the match
+            table[src[j:j + 4]] = j
+        i += m
+        anchor = i
+    lit = n - anchor
+    if lit:
+        out.append(min(lit, 15) << 4)
+        if lit >= 15:
+            length(lit - 15)
+        out += src[anchor:]
+    return bytes(out)
+
+
+def lz_sequences(c):
+    """(literal start, literal count, offset, match length, next input) per sequence."""
+    i, seqs = 0, []
+    while True:
+        t = c[i]
+        i += 1
+        lit = t >> 4
+        if lit == 15:
+            while True:
+                b = c[i]
+                i += 1
+                lit += b
+                if b != 255:
+                    break
+        start = i
+        i += lit
+        if i >= len(c):
+            seqs.append((start, lit, 0, 0, i))
+            return seqs
+        off = c[i] | c[i + 1] << 8
+        i += 2
+        m = t & 15
+        if m == 15:
+            while True:
+                b = c[i]
+                i += 1
+                m += b
+                if b != 255:
+                    break
+        seqs.append((start, lit, off, m + 4, i))
+        if i >= len(c):
+            return seqs
+
+
+def lz_decode(c, n):
+    out = bytearray()
+    for start, lit, off, m, _ in lz_sequences(c):
+        out += c[start:start + lit]
+        if m:
+            s = len(out) - off
+            if off >= m:
+                out += out[s:s + m]
+            else:
+                pat = bytes(out[s:])
+                out += (pat * (m // off + 1))[:m]
+    assert len(out) == n
+    return bytes(out)
+
+
+def inplace_ok(c, base):
+    """The decoder's writes never reach input it has not read: c sits at byte `base`
+    of the output buffer, and output runs forward from 0 (src/fmv_lz.h checks the same)."""
+    o = 0
+    for start, lit, off, m, nxt in lz_sequences(c):
+        if o > base + start:
+            return False
+        o += lit
+        if m and (off > o or o + m > base + nxt):
+            return False
+        o += m
+    return True
+
+
+def pack(raw):
+    """Format 1 bytes (convert, convert_mute) to format 2."""
+    head = bytearray(raw[:SECTOR])
+    kind, packets, header_sectors = struct.unpack_from('>HII', head, 6)
+    psec, pcm = (5, 0) if kind == 2 else (CYCLE_SECTORS, PCM_SECTORS)
+    full = psec - pcm
+    body = raw[header_sectors * SECTOR:]
+    assert len(body) == packets * psec * SECTOR and packets <= SECTOR - LZ_COUNTS
+    assert not any(head[LZ_COUNTS:])
+    struct.pack_into('>H', head, 4, PACKED_VERSION)
+    out, stored = bytearray(), 0
+    for p in range(packets):
+        at = p * psec * SECTOR
+        gfx = body[at + pcm * SECTOR:at + psec * SECTOR]
+        c = lz_compress(gfx)
+        g = -(-len(c) // SECTOR)
+        if g < full and inplace_ok(c, full * SECTOR - len(c)) and lz_decode(c, len(gfx)) == gfx:
+            gfx = b'\0' * (g * SECTOR - len(c)) + c
+        else:
+            g = full
+        head[LZ_COUNTS + p] = g
+        stored += pcm + g
+        out += body[at:at + pcm * SECTOR] + gfx
+    return bytes(head) + raw[SECTOR:header_sectors * SECTOR] + bytes(out), stored
+
+
 def main():
     manifest = SRC / 'manifest.json'
     if not manifest.exists():
@@ -347,6 +511,9 @@ def main():
             data, meta = convert_mute(stm, ptest_mmd)
         else:
             data, meta = convert(stm, kind, ending_id, mmd)
+        meta['raw_sha256'] = hashlib.sha256(data).hexdigest()
+        meta['raw_bytes'] = len(data)
+        data, meta['stored_packet_sectors'] = pack(data)
         path = OUT / dst
         if not path.exists() or path.read_bytes() != data:
             path.write_bytes(data)

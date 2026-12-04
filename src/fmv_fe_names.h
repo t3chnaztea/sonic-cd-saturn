@@ -23,6 +23,9 @@
 #define wait_vblank fe_fmv_wait_vblank
 #define sector_ready fe_fmv_sector_ready
 #define cd_service fe_fmv_cd_service
+#define lz_service fe_fmv_lz_service
+#define fmv_lz_begin fe_fmv_lz_begin
+#define fmv_lz_step fe_fmv_lz_step
 #define gfx_loaded fe_fmv_gfx_loaded
 #define credits_begin fe_fmv_credits_begin
 #define prepare_next fe_fmv_prepare_next
