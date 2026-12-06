@@ -70,7 +70,7 @@ An optional preset adds five moves inspired by the 2009 Sonic CD++ hack: the Son
 
 ## Related project
 
-orca_earth_md is making a separate Sonic CD port for the Saturn ([r/SegaSaturn post](https://www.reddit.com/r/SegaSaturn/comments/1wlryos/)). It was shown on real hardware in September 2026. The two projects are not connected. This one rewrites the game logic in C, tests it against the original Sega CD game, and is built only from your own discs.
+orca_earth_md is making a separate Sonic CD port for the Saturn. It was shown on real hardware in September 2026. The two projects are not connected. This one rewrites the game logic in C, tests it against the original Sega CD game, and is built only from your own discs.
 
 ## Known issues
 
