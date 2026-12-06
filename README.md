@@ -9,9 +9,9 @@
 ![Prerelease: V0.084](https://img.shields.io/badge/prerelease-V0.084-orange)
 ![Saturn console test: V0.082 works](https://img.shields.io/badge/Saturn%20console%20test-V0.082%20works-2ea44f)
 
-I'm a software developer by day. I make retro game projects on the side. You might know me from the Snatcher "uncensored" patcher. That was a quick side project; I've been working on this Sonic CD port for months.
+I'm a software developer by day. I make retro game projects on the side. I also made the [Snatcher "uncensored" patcher](https://github.com/t3chnaztea/snatcher-uncut-segacd). That was a quick side project. I've been working on this Sonic CD port for months. It was my first Saturn port. [Snatcher](https://github.com/t3chnaztea/snatcher-saturn) and [Night Trap](https://github.com/t3chnaztea/night-trap-saturn) came after.
 
-As a kid, I loved Sonic CD on the Sega CD and hoped for a sequel on the Saturn. This is my way of making that childhood wish happen: Sonic CD running as a native Saturn game. The game logic is rewritten in C for the Saturn's SH-2 CPUs. There is no Sega CD emulation. The port follows the 1993 game and keeps its original art.
+As a kid, I loved Sonic CD on the Sega CD and hoped for a sequel on the Saturn. This is my way of making that childhood wish happen: Sonic CD running as a native Saturn game. The game logic is rewritten in C for the Saturn's SH-2 CPUs. There's no Sega CD emulation. The port follows the 1993 game and keeps its original art.
 
 All seven zones are in, with all four eras, time travel, bosses, Metal Sonic, special stages and both endings. Classic is the default. The optional CD++ preset adds extra moves. It ran on my Saturn from a SAROO on 2026-11-21, CD++ included.
 
@@ -31,7 +31,7 @@ All seven zones are in, with all four eras, time travel, bosses, Metal Sonic, sp
 
 [V0.083](https://github.com/t3chnaztea/sonic-cd-saturn/releases/tag/v0.083) is the current release. A player finished it on a burned CD-R in a Model 1 Saturn ([#1](https://github.com/t3chnaztea/sonic-cd-saturn/issues/1)). [V0.084](https://github.com/t3chnaztea/sonic-cd-saturn/releases/tag/v0.084) is a MiSTer compatibility prerelease. Its software regression passed: 217 full checks and 347 zone and special-stage matrix windows. Nobody has run it on a console yet. Expect some bugs. Exact results and image hashes are in the [V0.084 release notes](RELEASE-NOTES-V0.084.md). Older versions are in the [changelog](CHANGELOG.md).
 
-V0.084 compresses the movie graphics losslessly so the disc image ends before the CD block's security-ring check. V0.083 ran past it, so the MiSTer Saturn core opened the CD player instead of the game ([#2](https://github.com/t3chnaztea/sonic-cd-saturn/issues/2)). The music tracks are byte-identical to V0.083. V0.083 changed the opening movie sound setup and lowered music by 20% relative to effects. A player finished V0.083 on a burned CD-R on a Model 1 Saturn ([#1](https://github.com/t3chnaztea/sonic-cd-saturn/issues/1)). V0.082 ran on my Saturn with SAROO on 2026-11-21, including CD++. Those hardware results don't cover V0.084.
+V0.084 compresses the movie graphics losslessly so the disc image ends before the CD block's security-ring check. V0.083 ran past it, so the MiSTer Saturn core opened the CD player instead of the game ([#2](https://github.com/t3chnaztea/sonic-cd-saturn/issues/2)). The music tracks are byte-identical to V0.083. V0.083 changed the opening movie sound setup and lowered music by 20% relative to effects. The console results are for V0.082 and V0.083. They don't cover V0.084.
 
 The [Easy Patcher](https://t3chnaztea.github.io/sonic-cd-saturn/web/patcher/) builds the V0.084 prerelease in desktop Chrome from your own Japanese disc, U.S. disc and U.S. Sega CD BIOS. Nothing is uploaded. It checks your files first, and you only get a download if the result matches the build I tested, byte for byte. Allow about 45 minutes and at least 4 GiB of spare memory. The time depends on your computer. Each disc has to be in the dump layout the page asks for. To build V0.083, download the patcher zip from the [V0.083 release](https://github.com/t3chnaztea/sonic-cd-saturn/releases/tag/v0.083), unzip it, run `python3 -m http.server 8082 --bind 127.0.0.1` in that folder and open http://127.0.0.1:8082/web/patcher/. You can also build from source (see [Building](#building)).
 
@@ -53,7 +53,7 @@ Implemented game features:
 - The Japanese soundtrack. This choice is intentional. A U.S. soundtrack option is planned but is not in the patcher yet.
 - An optional CD++-style preset (see below). Classic is the default.
 
-The video demonstrates console play. A full zone-by-zone hardware checklist remains open. Automated checks cover selected routes and states. They do not establish a percentage of every possible path through the game.
+The video demonstrates console play. A full zone-by-zone hardware checklist remains open. Automated checks cover selected routes and states. They don't establish a percentage of every possible path through the game.
 
 ## CD++ preset
 
@@ -74,7 +74,7 @@ orca_earth_md is making a separate Sonic CD port for the Saturn ([r/SegaSaturn p
 
 ## Known issues
 
-- V0.082: a player reported that the opening movie has no sound and can leave gameplay audio corrupted. The reporter said entering gameplay before the movie started avoided the fault. V0.083 has a startup repair that passes software checks. It has not yet been confirmed on a console.
+- V0.082: a player reported that the opening movie has no sound and can leave gameplay audio corrupted. The reporter said entering gameplay before the movie started avoided the fault. V0.083 has a startup repair that passes software checks. It hasn't been confirmed on a console yet.
 - V0.082: music can be too loud relative to effects. V0.083 reduces music by 20%. Console listening tests are pending.
 - Lost rings can bounce one update off from the original after a moment where the Sega CD would lag. The port doesn't copy Sega CD slowdown ([lag note](docs/LAG-MODEL-NOTE.md)).
 - Quartz Quadrant Act 1 Present: a timing difference on the era sign was reported in V0.078. I can't reproduce it on the current test runs. It stays open until I can reproduce it or rule it out.
@@ -182,7 +182,7 @@ Full notices are in [THIRD-PARTY.md](THIRD-PARTY.md).
 
 ## AI use
 
-I used AI coding agents for code, research and automated tests. I set the goals, made the design decisions and tested the game on my Saturn. The source and test notes are in this repo. The game keeps the original art; I did not use generative AI artwork in it. The trace and emulator tests are described in [QA-PLAN.md](QA-PLAN.md). Hardware results decide console acceptance.
+I build these with frontier AI models, so most of the code, research and automated tests are AI work. The goal is to keep the artistic intent intact: the 1993 game, with its original art. I set the goals, made the design decisions and tested the game on my Saturn. The source and test notes are in this repo. I didn't use generative AI artwork in it. The trace and emulator tests are described in [QA-PLAN.md](QA-PLAN.md). Hardware results decide console acceptance.
 
 ## Legal
 
