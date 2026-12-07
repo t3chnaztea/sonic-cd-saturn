@@ -1,5 +1,14 @@
 'use strict';
 // User files are read-only Blob mounts. Only pinned GET requests are made.
+// Python errors arrive as a full Pyodide traceback. Show its last line, and
+// turn an out-of-memory failure into steps the player can act on.
+function conversionError(error,step,total,script){
+  const text=String(error&&error.message||error).trim(),last=text.split('\n').pop().trim();
+  const name=script.split('/').pop();
+  if(/\bMemoryError\b/.test(last)||/out of memory/i.test(last))
+    return `Your browser ran out of memory at step ${step} of ${total} (${name}). Your files passed every check. Close other tabs and apps, then reload this page and try again in desktop Chrome on a 64-bit computer. Allow at least 4 GiB of spare memory.`;
+  return `Step ${step} of ${total} (${name}) failed: ${last.slice(0,300)}`;
+}
 const SonicPipeline = (() => {
   const base=new URL('.',self.location.href);
   const safe=p=>typeof p==='string'&&!p.startsWith('/')&&!/[\\\x00-\x1f]/.test(p)&&p.split('/').every(x=>x&&x!=='.'&&x!=='..');
@@ -165,7 +174,8 @@ const SonicPipeline = (() => {
         if(!Number.isInteger(completed)||!Number.isInteger(total)||total<1||completed<0||completed>total)throw Error('Invalid conversion progress.');
         progress(`${label}: ${Math.min(completed+1,total)}/${total} ${detail}`,68+18*(i+completed/total)/lock.commands.length);
       });
-      py.runPython('convert(_patcher_script,json.loads(_patcher_arguments),_patcher_progress)');
+      try{py.runPython('convert(_patcher_script,json.loads(_patcher_arguments),_patcher_progress)');}
+      catch(error){throw Error(conversionError(error,i+1,lock.commands.length,command.script));}
       await new Promise(resolve=>setTimeout(resolve,0));
       lap(`convert ${i+1} ${command.script.split('/').pop()}`);
     }

@@ -1953,8 +1953,8 @@
     },
     {
       "path": "tools/prepare_japanese_music.py",
-      "bytes": 8979,
-      "sha256": "d8fa0b400f87407f48a59e4c0635a628e7676f93998ed5954bc1772866f842e8"
+      "bytes": 9548,
+      "sha256": "f301529ff41d85e77c4ec79b8f4c24b7b7082e3da78c7aa22a8249858fd6173e"
     },
     {
       "path": "tools/prepare_mm_remaining.py",

@@ -22,6 +22,11 @@ def sha(data):
     return hashlib.sha256(data).hexdigest()
 
 
+def file_sha(path):
+    with path.open('rb') as stream:
+        return hashlib.file_digest(stream, 'sha256').hexdigest()
+
+
 def read_tracks(cue):
     cue = Path(cue).resolve(strict=True)
     tracks = []
@@ -79,13 +84,15 @@ def prepare(cue):
     # stores the country field at $1F0, just like the other retail region builds.
     if not iso.startswith(b'SEGADISCSYSTEM') or iso[0x1f0:0x200].strip() != b'J':
         raise ValueError('The music source is not a Japanese Sega CD disc')
-    past = disc_files(iso)['SNCBNK1B.BIN']
+    files = disc_files(iso)
+    data_track_sha = sha(raw)
+    del raw, iso
+    past = files['SNCBNK1B.BIN']
     original_past = (ROOT/'build/retail/past-driver.bin').read_bytes()
     if past != original_past:
         raise ValueError('Japanese Past driver differs; recapture it before selecting this disc')
     path = ROOT/'build/feedback-source.json'
     report = json.loads(path.read_text())
-    files = disc_files(iso)
     pending = []
     selected = []
     # Logical slots 0..9 stay stable. Each later zone adds present/past/good/bad.
@@ -110,6 +117,7 @@ def prepare(cue):
             bank = files[bank_name]
             if zone==0:
                 data = target.read_bytes()
+                load = target.read_bytes
                 capture = report['past_capture']
             else:
                 driver = work/f'R{round_number}-driver.bin'
@@ -134,7 +142,7 @@ def prepare(cue):
                     data = converted.read_bytes(); data += bytes((-len(data))%SECTOR);converted.write_bytes(data)
                     prior=dict(inputs=fingerprint,sha256=sha(data),capture=json.loads(output.with_name(output.name+'-capture.json').read_text()))
                     cache.write_text(json.dumps(prior,indent=2)+'\n')
-                data=converted.read_bytes();capture=prior['capture']
+                data=converted.read_bytes();capture=prior['capture'];load=converted.read_bytes
             captures[str(zone)] = dict(driver_file=bank_name,driver_sha256=sha(bank),capture=capture)
             track.update(soundtrack='Japan (original Past driver)',past_driver=bank_name,past_driver_sha256=sha(bank))
         else:
@@ -142,20 +150,28 @@ def prepare(cue):
             if source['mode'] != 'AUDIO':
                 raise ValueError(f'Track {number} is not audio')
             data = read_track(source)
+            load = lambda source=source: read_track(source)
             track.update(source_file=source['path'].name,source_index01=source['start'])
-        pending.append((target,data))
-        track.update(sectors=len(data)//SECTOR,sha256=sha(data))
-        report['outputs'][str(target.relative_to(ROOT))] = sha(data)
+        digest = sha(data)
+        pending.append((target,load,digest))
+        track.update(sectors=len(data)//SECTOR,sha256=digest)
+        report['outputs'][str(target.relative_to(ROOT))] = digest
         selected.append(track)
+        del data
     report['tracks']=selected
     report['past_captures']=captures
     # All source validation precedes changes to the prepared music bank.
-    for target, data in pending:
-        if not target.exists() or sha(target.read_bytes()) != sha(data):
+    # Each track is read again here so only one track is held at a time.
+    for target, load, digest in pending:
+        if not target.exists() or file_sha(target) != digest:
+            data = load()
+            if sha(data) != digest:
+                raise ValueError(f'{target.name} changed during preparation')
             target.write_bytes(data)
+            del data
     report['music_source'] = dict(region='Japan', cue=str(cue), cue_sha256=sha(cue.read_bytes()),
                                 tool_sha256=sha(Path(__file__).read_bytes()),
-                                data_track_sha256=sha(raw), past_driver_sha256=sha(past))
+                                data_track_sha256=data_track_sha, past_driver_sha256=sha(past))
     path.write_text(json.dumps(report, indent=2)+'\n')
     print(f'Japanese soundtrack: {len(pending)} Saturn audio tracks; all seven zones and Past drivers included')
 
