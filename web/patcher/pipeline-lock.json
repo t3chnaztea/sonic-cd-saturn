@@ -4,7 +4,7 @@
     {
       "path": "Makefile",
       "bytes": 8260,
-      "sha256": "d9493acda4fbce0fe02e41a7dfbdcfbb1f2516341464b8c8b115da17ce6eed06"
+      "sha256": "9f92effbb3d25c539176a50ad538653f09396a84eca801351e10a04a1a2ed019"
     },
     {
       "path": "sources.lock.json",
@@ -643,8 +643,8 @@
     },
     {
       "path": "src/player.c",
-      "bytes": 47745,
-      "sha256": "dac4a3ed8ec4d229cdadcf7182857f0f88c36b16d058fbde581bac0417430236"
+      "bytes": 47917,
+      "sha256": "03b64ca264a4fb71b6fad4075ef595256e20dea5491380704ab1b665a5995a05"
     },
     {
       "path": "src/player_plus.c",
@@ -1134,7 +1134,7 @@
     {
       "path": "tools/audit-recipe.py",
       "bytes": 23919,
-      "sha256": "7d692b1ddfd79e4da649e68c9d11474a26acca1b282950a773353daa737052d8"
+      "sha256": "23328149514b9b95016eb286414e438fea5b5d46fd87639df9e7c2e4a1390131"
     },
     {
       "path": "tools/audit-relocation.py",
@@ -1303,8 +1303,8 @@
     },
     {
       "path": "tools/capture_retail_audio.py",
-      "bytes": 6332,
-      "sha256": "4590144b895724c317cae9ac29014d9865de6023170c3a06d0213ea76382d5f5"
+      "bytes": 6640,
+      "sha256": "ffb3ada421e603e4f0cc34d93bc377eeaf1f18da010894d130cd775b5acb529a"
     },
     {
       "path": "tools/cc2_terrain_assets.py",
@@ -1774,7 +1774,7 @@
     {
       "path": "tools/make-recipe-bundle.py",
       "bytes": 10980,
-      "sha256": "35f8a038de91b09e7204b7742a89fa6f5a3c43026b03c90935af27358edd04bf"
+      "sha256": "ebcaaca17da5befe057ba3617e2074c1d217e9b29917adcb1da149f3e112c78e"
     },
     {
       "path": "tools/mm_host_objects.py",
@@ -1883,8 +1883,8 @@
     },
     {
       "path": "tools/prepare_audio.py",
-      "bytes": 13790,
-      "sha256": "1b5d06710f0f0133e83fb19d7e2a95c906f359213a4acbf64c9c8e609c2f12f8"
+      "bytes": 13808,
+      "sha256": "b556923e6d20c36a0a663725b9aa0c105a9f981ea7dbdef7891abb8079443854"
     },
     {
       "path": "tools/prepare_background.py",
@@ -2653,8 +2653,8 @@
     },
     {
       "path": "tools/zone_release_evidence.py",
-      "bytes": 10647,
-      "sha256": "e6d4f1aae03773d967e70babeebe566e5df6c21e54a36393b02607b7b4c32b5a"
+      "bytes": 10672,
+      "sha256": "6475650de513222165c07529bf4a8f0fcb2679fd251dce0792826bcb912278ea"
     }
   ],
   "references": [

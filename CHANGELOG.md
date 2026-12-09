@@ -19,6 +19,16 @@ links to its notes.
 
 ## [Unreleased]
 
+### [V0.085](RELEASE-NOTES-V0.085.md) - 2026-12-08 (prerelease candidate)
+
+Fixes the wrong sound effects in GitHub issue #4 (also #1 item 8). A full
+spin dash or peel-out charge no longer plays the special stage warp. An extra
+life says "Yes" again, not "I'm outta here". The Wacky Workbench bounce
+platform and three bosses get their FM effect back. Software regression:
+218/218 checks and 347/347 matrix windows. BIN SHA-256:
+`85ce3c98266b409fd66c62056dfa6e6c30893750bf1b21c64f48cfc761219b3d`.
+Console test pending.
+
 ## [V0.082](RELEASE-NOTES-V0.082.md) - 2026-11-17
 
 Software regression completed on 2026-11-19: 215/215 checks, 347/347 matrix

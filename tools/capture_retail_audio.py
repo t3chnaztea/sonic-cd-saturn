@@ -29,6 +29,8 @@ if sys.argv[1]=='fm':
     C.memmove(ram,driver,len(driver));lib.gen_zreset_w(1,0);frames(120)
     # Special stage: B5, B8, BC, C3, SSWARP (C8), CE, D6, D9 and the timer warning DF.
     for request in [146,149,152,156,145,148,147,144,150,158,160,162,167,216,174,176,157,154,189,151,163,164,175,181,184,188,195,200,206,214,217,223,185,215,159,172,190,202,183,
+                    # Wacky Workbench bounce platform (Platform/Main (Bounce).asm FM_B4).
+                    180,
                     # Tidal Tempest (R4 soundset): exit, bubble, tagameb, drown, switch.
                     161,173,179,182,191,
                     # Quartz Quadrant (R5 BOSS_5.C soundset): FM $C4 drill/catcher, $CB bomb drop.
@@ -84,8 +86,10 @@ else:
         lib.retro_deinit();sys.exit(0)
     if sys.argv[1]=='voices':
         frames(30)
-        for request in [177,178,180,183]:
-            chunks.clear();ext[offset+(0x40022^1)]=request;frames(150)
+        # PCM id -> native request. PCMS_YES ($B5) is the extra life, sub_sync(122)
+        # (WaveRequest(79)); its native number avoids FM $B5 (181) and FM $B4 (180).
+        for pcm,request in [(177,177),(178,178),(181,122),(183,183)]:
+            chunks.clear();ext[offset+(0x40022^1)]=pcm;frames(150)
             raw=b''.join(chunks);samples=array.array('h',raw)
             assert max(map(abs,samples))>1000
             Path(f'build/retail/fx{request}.raw').write_bytes(raw)

@@ -19,7 +19,7 @@ int frameout_s(sprite_status *o){(void)o;return 0;}
 void tensuu0(sprite_status *o,unsigned char n){(void)o;(void)n;}
 void scoreup(unsigned n){original_score+=n*10;}
 void sub_sync(short n){if(n!=127)abort();original_sounds++;}
-static void audio_sink(short n){if(n==127)native_sounds++;else if(n!=180 && n!=171)abort();}
+static void audio_sink(short n){if(n==127)native_sounds++;else if(n!=122 && n!=171)abort();}  /* 122: extra life (issue #4) */
 #define REQUIRE(v) do {checks++;if(!(v)){fprintf(stderr,"FAIL line %d: %s\n",__LINE__,#v);exit(1);}}while(0)
 
 static void compare(sprite_status *a,sprite_status *b){

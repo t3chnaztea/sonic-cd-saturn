@@ -22,7 +22,8 @@ class FeedbackAssets(unittest.TestCase):
         self.assertEqual(report['bytes'],len(data))
         # 53: Quartz Quadrant's bank adds BOSS_5.C's retail PCM requests 196 ($C4) and 203 ($CB);
         # 54: PLAYER.C bye_chk's voice, sub_sync(121) ($B4), resident.
-        self.assertEqual(len(report['samples']),54)
+        # 55: the extra life's PCMS_YES (122, issue #4); 180 is now FM $B4, not a voice.
+        self.assertEqual(len(report['samples']),55)
         # Resident effects plus the largest swappable bank (zone or special stage) fit sound RAM.
         self.assertEqual([b['file'] for b in report['banks']],['SFXZ0.PCM','SFXZ1.PCM','SFXSP.PCM','SFXZ2.PCM','SFXZ3.PCM'])
         for b in report['banks']:self.assertLessEqual(report['bank_base']+b['ram_bytes'],report['ram_end'])

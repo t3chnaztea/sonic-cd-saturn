@@ -134,6 +134,7 @@ commands.append(['bash','tools/test-cc-kama.sh'])
 commands.append(['bash','tools/test-cc-togeball.sh'])
 commands.append(['bash','tools/test-cc-pocket.sh'])
 commands.append(['python3','tools/test_pocket_audio.py'])
+commands.append(['python3','tools/test_sound_ids.py'])  # issue #4
 commands.append(['bash','tools/test-cc-generator.sh'])
 commands.append(['python3','tools/prepare_cc_generator.py'])
 commands.append(['python3','tools/test_cc_palette.py'])
