@@ -123,7 +123,9 @@ scd_powerup_state scd_player_powerups(void){return (scd_powerup_state){invinc_ti
 int scd_player_music_event(void){int event=music_event;music_event=-1;return event;}
 static void clear_powerups(void){invinc_ticks=shoes_ticks=0;plpower_m=plpower_s=0;plmaxspdwk=1536;pladdspdwk=12;plretspdwk=128;music_event=0;}
 void scd_player_finish(void){clock_stopped=1;invinc_ticks=shoes_ticks=0;plpower_m=plpower_s=0;music_event=-1;}
-static void extra_life(void){if(pl_suu<255)pl_suu++;soundset(180);}
+/* RING.C, ITEM.C and SCORE.C: sub_sync(122), LOADER2.C WaveRequest(79), PCMS_YES ("Yes").
+   Native 122 follows bye_chk's 121; FM 180 ($B4) is the Wacky Workbench bounce. */
+static void extra_life(void){if(pl_suu<255)pl_suu++;soundset(122);}
 void scd_player_rings_lost(void){ring_lives=0;}
 void scd_player_rings(unsigned count){
     unsigned rings=plring+count;plring=rings>999?999:rings;
@@ -151,7 +153,7 @@ static void powerups_step(void){
 }
 void scd_player_points(unsigned points){
     unsigned total=(unsigned)plscore+points;plscore=total>9999990?9999990:total;
-    if((unsigned)plscore>=next_life){next_life+=50000;if(pl_suu<255)pl_suu++;soundset(180);}
+    if((unsigned)plscore>=next_life){next_life+=50000;extra_life();}
 }
 scd_checkpoint scd_player_checkpoint(void){return checkpoint;}
 /* PLAYSUB.C playsave0 keeps chibi_flag in chibi_s; SAVE.C playload restores
@@ -804,10 +806,11 @@ void scd_player_step(unsigned buttons) {
     scd_player_brake_begin();
     /* Sonic/Main.asm ObjSonic (.NormalMode): increment, then clamp to the
        current cap, so a spindash charge above 30 drops to 30 once Sonic is
-       no longer rolling. */
+       no longer rolling. The cap is silent: FM $C8 (200) is the special
+       stage warp. */
     if(actwk[0].actfree[0]) {
         unsigned limit=(actwk[0].cddat&4)?45:30,charge=actwk[0].actfree[0]+1u;
-        if(charge>=limit){if(actwk[0].actfree[0]<limit)soundset(200);charge=limit;}
+        if(charge>=limit)charge=limit;
         actwk[0].actfree[0]=(uint8_t)charge;
     }
     if(current_zone==4 && (p->actfree[2]&4))ww_hang_bar_step(p);

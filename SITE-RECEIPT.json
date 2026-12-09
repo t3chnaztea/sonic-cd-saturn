@@ -1,7 +1,7 @@
 {
   "status": "prepared-local",
-  "recipe_sha256": "9b6f70e0bd104e3a6ab12fe2026039067672c9091c8008f90678ca10540af427",
+  "recipe_sha256": "15d30e431e5e02ebd11dcb0443a37f24702796c030489948fa5b0cbced6d66b4",
   "files": 566,
-  "site_bytes": 63706422,
+  "site_bytes": 63706150,
   "published": false
 }
