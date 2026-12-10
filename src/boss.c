@@ -332,8 +332,7 @@ void colorset2(int color){
 }
 void genecolor(void){palette_state=SCD_BOSS_PALETTE_CAPSULE;}
 /* LOADER2.C: 103 starts the boss track; BOSS_1.C returns to the zone track with
- * 16/17, BOSS_3.C with 19/20, BOSS_4_2.C with 22/23 and BOSS_5.C with 25/26 (generate_flag). 126 (the leg landing PCM
- * effect) has no sample in this build. */
+ * 16/17, BOSS_3.C with 19/20, BOSS_4_2.C with 22/23 and BOSS_5.C with 25/26 (generate_flag). 126 plays the mech stomp. */
 void sub_sync(short request){
     if(request==104)music_request=SCD_BOSS_MUSIC_FINAL;
     else if(request==103)music_request=SCD_BOSS_MUSIC_BOSS;
@@ -342,7 +341,7 @@ void sub_sync(short request){
        native effect id is 1000+request (FM effect 146 is the jump). */
     else if(request==146)soundset(1146);
     /* PLAYER.C bye_chk: WaveRequest(78), "I'm outta here" (PCMS $B4 in SNCBNK3B). */
-    else if(request==121)soundset(121);
+    else if(request==121 || request==124 || request==126)soundset(request);
 }
 /* SCORE.C score units are tens of display points. */
 void scoreup(unsigned int points){scd_player_points(points*10u);}

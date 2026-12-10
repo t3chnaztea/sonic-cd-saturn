@@ -16,7 +16,9 @@ int scd_sonic_animate(scd_sonic_animation *state,int16_t ground_speed,
    10/5 radii, as .MiniSonicRun does. */
 int scd_sonic_animate_mini(scd_sonic_animation *state,int16_t ground_speed,
     uint8_t angle,uint8_t flags,uint8_t control);
+int scd_sonic_animate_zone(scd_sonic_animation *state,int16_t ground_speed,
+    uint8_t angle,uint8_t flags,uint8_t control,int mini,unsigned zone);
 /* Mapping at the next timer expiry with unchanged inputs, or -1 (render-side prefetch only). */
 int scd_sonic_animation_next(const scd_sonic_animation *state,int16_t ground_speed,
-    uint8_t angle,uint8_t flags,uint8_t control,int mini);
+    uint8_t angle,uint8_t flags,uint8_t control,int mini,unsigned zone);
 #endif

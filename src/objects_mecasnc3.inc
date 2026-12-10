@@ -18,8 +18,9 @@ static void mecasnc_anim(slot *s,sprite_status *o,unsigned animation,const uint8
 static void emie_anim(slot *s,sprite_status *o){
     static const uint8_t a0[]={3,39,4,9,5,39,4,9,255};
     static const uint8_t a1[]={0,3,1,2,2,3,1,2,255};
-    static const uint8_t a2[]={11,13,12,13,255};
-    static const uint8_t a3[]={6,19,7,9,255};
+    /* R31A console mapping numbers differ from MSNCCG.C after pose 5. */
+    static const uint8_t a2[]={6,13,7,13,255};
+    static const uint8_t a3[]={8,19,9,9,255};
     static const uint8_t *const scripts[]={a0,a1,a2,a3};
     mecasnc_anim(s,o,s->anim,scripts);
 }
@@ -29,11 +30,11 @@ static int mecasnc_parent(unsigned actor,unsigned type){
 static void mecasnc_finish(unsigned i){emie3_ended=1;emie_palette_active=0;remove_slot(i);}
 static void heart3_step(unsigned i){
     slot *s=&pool[i];sprite_status *o=&actwk[i+1];
-    if(!o->r_no0){o->r_no0=2;o->actflg|=4;o->sprpri=3;o->yspeed.w=-96;s->frame=o->patno=8;}
+    if(!o->r_no0){o->r_no0=2;o->actflg|=4;o->sprpri=3;o->yspeed.w=-96;s->frame=o->patno=10;}
     if(!o->actfree[18]){short sn,cs;sinset(o->actfree[16]*3,&sn,&cs);o->xspeed.w=sn/4;}
     o->xposi.l+=(int32_t)o->xspeed.w*256;o->yposi.l+=(int32_t)o->yspeed.w*256;
-    if(++o->actfree[16]==20)s->frame=o->patno=9;
-    if(o->actfree[16]==110){s->frame=o->patno=10;o->xspeed.w=o->yspeed.w=0;o->actfree[18]=255;}
+    if(++o->actfree[16]==20)s->frame=o->patno=11;
+    if(o->actfree[16]==110){s->frame=o->patno=12;o->xspeed.w=o->yspeed.w=0;o->actfree[18]=255;}
     if(o->actfree[16]==120){remove_slot(i);return;}
     cc_object_draw(o);
 }
@@ -75,7 +76,7 @@ static void emie3_step(unsigned i){
     }else{
         if(!mecasnc_parent(s->parent,SCD_OBJ_MECASNC3)){remove_slot(i);return;}
         sprite_status *m=&actwk[s->parent];int dx=(m->cddat&1)?-8:8;
-        mecasnc_face(o,m);o->xposi.w.h=m->xposi.w.h+dx;o->yposi.w.h=m->yposi.w.h+4;s->anim=2;emie_anim(s,o);
+        o->cddat=(o->cddat&~1)|!(m->cddat&1);o->actflg=(o->actflg&~1)|(o->cddat&1);o->xposi.w.h=m->xposi.w.h+dx;o->yposi.w.h=m->yposi.w.h+4;s->anim=2;emie_anim(s,o);
     }
     cc_object_draw(o);if(p->xposi.w.h>=1216)mecasnc_finish(i);
 }
@@ -85,7 +86,7 @@ static void mecasnc_fire_step(unsigned i){
     sprite_status *m=&actwk[s->parent];
     if(!o->r_no0){o->r_no0=2;o->actflg|=4;o->sprpri=3;s->frame=o->patno=12;}
     o->xposi.w.h=m->xposi.w.h+(m->cddat&1?16:-16);o->yposi.w.h=m->yposi.w.h;
-    static const uint8_t poses[]={12,15,13,15};
+    static const uint8_t poses[]={12,14,13,14};
     if(!o->pattim){o->pattim=1;s->frame=o->patno=poses[o->patcnt++&3];}else o->pattim--;
     cc_object_draw(o);
 }
@@ -113,7 +114,7 @@ static void mecasnc3_step(unsigned i){
     }
 mecasnc_draw:
     if(o->r_no0>=4){
-        static const uint8_t a0[]={0,0,1,0,255},a1[]={6,1,7,1,8,1,9,1,255},a2[]={14,1,255};
+        static const uint8_t a0[]={0,0,1,0,255},a1[]={6,1,7,1,8,1,9,1,255},a2[]={15,1,255};
         static const uint8_t *const scripts[]={a0,a1,a2};mecasnc_anim(s,o,s->anim,scripts);
     }
     cc_object_draw(o);if(p->xposi.w.h>=1216)mecasnc_finish(i);

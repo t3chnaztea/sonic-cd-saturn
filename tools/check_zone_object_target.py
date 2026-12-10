@@ -243,8 +243,10 @@ def check(name, folder):
                 captures[path.name]=hashlib.sha256(image).hexdigest()
             continue
         mapping=bytearray.fromhex(obj['frames'][pose_index(obj,frame)]);banks=set();prios=set()
+        tile=obj['tile']
+        if rnd==4 and kind&255==112 and frame==1:tile+=0x4000
         for piece in range(mapping[0]):
-            pos=1+piece*5;word=(struct.unpack_from('>H',mapping,pos+2)[0]+obj['tile'])&65535
+            pos=1+piece*5;word=(struct.unpack_from('>H',mapping,pos+2)[0]+tile)&65535
             struct.pack_into('>H',mapping,pos+2,word);banks.add((word>>13)&3);prios.add(word>>15)
             x=struct.unpack_from('>b',mapping,pos+4)[0]-left-w//2;struct.pack_into('>b',mapping,pos+4,x)
         assert len(banks)==(1 if mapping[0] else 0)

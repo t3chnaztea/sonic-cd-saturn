@@ -413,7 +413,14 @@ void scd_objects_clear_live(void) {
     memset(deferred_reload,0,sizeof(deferred_reload));
     for(unsigned i=0;i<SCD_OBJECT_CAPACITY;i++)if(pool[i].type)remove_slot(i);
 }
+static int fountain_palette_pending;
+int scd_objects_take_fountain_palette(void){
+    int pending=fountain_palette_pending;
+    fountain_palette_pending=0;
+    return pending;
+}
 void scd_objects_respawn(void){
+    fountain_palette_pending=0;
     scd_objects_clear_live();memset(consumed,0,sizeof(consumed));memset(era_consumed,0,sizeof(era_consumed));tp_reset();
     /* LevelStart's $A00-byte flowerPosBuf clear takes the ring clocks with it. */
     global_anims_reset();
@@ -425,6 +432,7 @@ void scd_objects_respawn(void){
     tt_wave_spawn();
 }
 void scd_objects_reset(unsigned era,int enabled) {
+    fountain_palette_pending=0;
     if(control_actor){actwk[0].actfree[2]&=~0xC1;control_actor=0;}
     if(actwk[0].cddat&8)release_rider(actwk[0].actfree[19]);
     amy_palette_active=emie_palette_active=emie3_ended=0;amy_idle_cursor=amy_idle_timer=0;amy_idle_pose=1;
@@ -1457,7 +1465,7 @@ static void monitor_step(unsigned i){
                (mm_enemy_scan), spends it, and ignores it on the other layer. */
             /* ObjTimePost_Main activates on Player_ObjCollide's touch ($DF,
                4x24; the update's first touched object only). */
-            s->state=1;s->timer=60;pending_post=s->subtype==8?-1:1;soundset(s->subtype==8?178:177);
+            s->state=1;s->timer=60;pending_post=s->subtype==8?-1:1;soundset(s->subtype==8?119:118);
             if(s->origin!=65535)consumed[s->origin]=1;
         }
         return;

@@ -72,7 +72,8 @@ extern sprite_pattern *egg6gareki4_pat[],*egg6beamer_pat[],*egg6beam2_pat[],*egg
 #endif
 unsigned scd_boss6_kind(const sprite_status *p){
     switch(p->actno){
-    case 52:return 240;case 53:return 241;case 54:return 242;case 55:return 243;case 56:return 244;
+    case 52:return p->sproffset==0x300?254:240;
+    case 53:return p->sproffset==0x2393?255:241;case 54:return 242;case 55:return 243;case 56:return 244;
     case 57:return p->patbase==PAT(egg6gareki4_pat)?246:245;
     case 61:return 247;
     case 62:return p->patbase==PAT(egg6beamer_pat)?249:248;

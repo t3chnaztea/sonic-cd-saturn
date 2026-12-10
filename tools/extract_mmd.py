@@ -186,7 +186,7 @@ CC_BOSS = [  # actno, PC pattern count, tile words (BOSS_3.C sproffset) the rout
 # Zone art kinds (below 256: the art probe's object view keeps an 8-bit type, and
 # scd_zone_art_kind maps these to themselves): actor -> kind.
 CC_BOSS_KIND = {48: 240, 49: 241, 50: 244, 51: 245, 61: 246, 62: 247, 63: 248}
-CC_BOSS_ART = {1: (0x6D7, 0x568), 2: (0x31E, 0x474, 0x47C), 4: (0x3FC,)}  # PLC list: destinations used
+CC_BOSS_ART = {1: (0x6D7, 0x6C6), 2: (0x31E, 0x474, 0x47C), 4: (0x3FC,)}  # PLC list: destinations used
 
 
 def split_cc_boss(program, record):
@@ -225,40 +225,32 @@ def split_cc_boss(program, record):
 
 
 def cc_bumper_break(mmd, program, index, table, vram, loaded):
-    """R3/BOBINB.C bobinbreak (actor 41): the break frames of PLAYSP3.C's breakable
-    bumper blocks, as zone art kind 249. Its tile word $A421 (line 1, priority)
-    points into the bank most of the program's PLC lists load at or below $421."""
-    routine = lambda oid: struct.unpack_from('>I', mmd, index + (oid - 1) * 4)[0] - ORIGIN
-    code = mmd[routine(41):routine(41) + 0x300]
-    tile = [m for m in re.finditer(rb'[\x31\x33]\x7c\xa4\x21\x00\x02', code, re.S) if m.start() % 2 == 0]
-    if len(tile) != 1:
-        raise SystemExit(f'{program}: bobinbreak tile word')
-    maps = [(m.start(), struct.unpack('>I', m[1])[0]) for m in re.finditer(rb'[\x21\x23]\x7c(....)\x00\x04', code, re.S) if m.start() % 2 == 0]
-    # The pair of break poses; in R32A the routine also sets an unrelated table first.
-    maps = [a for at, a in sorted(maps, key=lambda m: (m[0] < tile[0].start(), m[0]))
-            if ORIGIN <= a < ORIGIN + len(mmd) and struct.unpack_from('>H', mmd, a - ORIGIN)[0] == 4]
-    if not maps:
-        raise SystemExit(f'{program}: bobinbreak mappings')
-    at = maps[0] - ORIGIN
-    frames = [mmd[at + o:at + o + 1 + 5 * mmd[at + o]].hex() for o in (struct.unpack_from('>H', mmd, at + 2 * k)[0] for k in range(2))]
-    counts = {}
-    for plc in range(struct.unpack_from('>H', mmd, table)[0] // 2):
-        entry = table + struct.unpack_from('>H', mmd, table + 2 * plc)[0]
-        for e in range(struct.unpack_from('>h', mmd, entry)[0] + 1):
-            address, dest = struct.unpack_from('>IH', mmd, entry + 2 + 6 * e)
-            if dest // 32 <= 0x421:
-                counts.setdefault((address, dest), set()).add(plc)
-    candidates = [(len(v), k) for k, v in counts.items()]
-    art = None
-    for _, (address, dest) in sorted(candidates, reverse=True):
-        data = nemesis(mmd[address - ORIGIN:])
-        if dest // 32 + len(data) // 32 > 0x421 + 3:
-            art = (address, dest, data); break
-    address, dest, data = art
-    vram[dest:dest + len(data)] = data
-    loaded[f'{dest // 32:#x}'] = dict(plc=sorted(counts[(address, dest)]), address=f'{address:#08x}', tiles=len(data) // 32,
-                                      sha256=hashlib.sha256(data).hexdigest())
-    return dict(kind=249, retail_id=41, tile=0xA421, address=maps[0], frames=frames)
+    """Actor 41 selects the bumper break bank by time zone before setting its mapping."""
+    start = struct.unpack_from('>I',mmd,index+40*4)[0]-ORIGIN
+    code = mmd[start:start+160]
+    init = re.search(rb'\x30\x3c(..)\x0c\x39\x00\x02\x00\xff\x15\x07\x66\x04\x30\x3c(..)\x31\x40\x00\x02\x21\x7c(....)\x00\x04',code,re.S)
+    assert init, (program,'bobinbreak initializer')
+    tile = int.from_bytes(init[2 if program[-1] in 'CD' else 1],'big')
+    address = int.from_bytes(init[3],'big')
+    at = address-ORIGIN
+    assert struct.unpack_from('>H',mmd,at)[0]==4
+    frames = [mmd[at+off:at+off+1+5*mmd[at+off]].hex()
+              for off in struct.unpack_from('>2H',mmd,at)]
+    base = (tile&2047)*32
+    written=set()
+    for plc in (1,2):
+        entry=table+struct.unpack_from('>H',mmd,table+2*plc)[0]
+        for j in range(1+struct.unpack_from('>h',mmd,entry)[0]):
+            addr,dest=struct.unpack_from('>IH',mmd,entry+2+6*j)
+            if dest>=base+16*32:continue
+            art=nemesis(mmd[addr-ORIGIN:])
+            if dest+len(art)<=base:continue
+            vram[dest:dest+len(art)]=art
+            written.update(range(dest,dest+len(art),32))
+            loaded[hex(dest//32)]=dict(plc=plc,address=hex(addr),tiles=len(art)//32,
+                                        sha256=hashlib.sha256(art).hexdigest())
+    assert set(range(base,base+16*32,32))<=written
+    return dict(kind=249,retail_id=41,tile=tile,address=address,frames=frames)
 
 
 def cc_object_index(mmd):
@@ -274,10 +266,10 @@ def cc_plc_table(mmd, program):
 
 
 def cc_bumper_sources(disc, report):
-    """Acts 1 and 2 of Collision Chaos: kind 249 in a '-bumper' zone art source."""
+    """Collision Chaos: kind 249 in a '-bumper' zone art source."""
     from zone_object_source import dependencies
     out = {}
-    for program in [f'R3{a}{e}' for a in (1, 2) for e in 'ABCD']:
+    for program in [f'R3{a}{e}' for a in (1, 2, 3) for e in ('CD' if a==3 else 'ABCD')]:
         mmd = disc[f'{program}__.MMD']
         vram = bytearray(65536); loaded = {}
         record = cc_bumper_break(mmd, program, cc_object_index(mmd), cc_plc_table(mmd, program), vram, loaded)
@@ -361,16 +353,21 @@ def collision_chaos_boss(disc, report):
             raise SystemExit(f'{program}: {len(flowers)} flower poses')
         records.append(dict(kind=31, retail_id=31, tile=0x6D7, address=maps[0], frames=flowers))
         # PLAYSP3.C breakable bumpers: their break frames (actor 41) and BOBINB.C's
-        # tensuu0 points (actor 28, the native SCD_OBJ_CC_POINTS, tile $8568, PLC 1 $568).
-        records.append(cc_bumper_break(mmd, program, index, table, vram, loaded))
-        code = mmd[routine(28):routine(28) + 0x300]
-        words = [struct.unpack('>H', m[1])[0] for m in re.finditer(rb'[\x31\x33]\x7c(..)\x00\x02', code, re.S) if m.start() % 2 == 0]
-        maps = [struct.unpack('>I', m[1])[0] for m in re.finditer(rb'[\x21\x23]\x7c(....)\x00\x04', code, re.S) if m.start() % 2 == 0]
-        if words[:1] != [0x8568]:
-            raise SystemExit(f'{program}: points tile {[hex(w) for w in words[:2]]}')
-        at = maps[0] - ORIGIN
-        points = [mmd[at + o:at + o + 1 + 5 * mmd[at + o]].hex() for o in (struct.unpack_from('>H', mmd, at + 2 * k)[0] for k in range(struct.unpack_from('>H', mmd, at)[0] // 2))]
-        records.append(dict(kind=85, retail_id=28, tile=0x8568, address=maps[0], frames=points))
+        # tensuu0 points (actor 28, the native SCD_OBJ_CC_POINTS, tile $6C6, PLC 1 $6C6).
+        # Bumper art at $41C overlaps the PLC 4 Eggmobile. Its separate
+        # -bumper source preserves the escape graphics in this bank.
+        # Actor 28 shares its entry point with the HUD. Negative subtype
+        # (tensuu0) branches backwards to the points initializer.
+        start=routine(28)
+        assert mmd[start:start+6]==bytes.fromhex('4a2800286b00')
+        branch=start+6+struct.unpack_from('>h',mmd,start+6)[0]
+        match=re.search(rb'\x31\x7c\x06\xc6\x00\x02\x21\x7c(....)\x00\x04',mmd[branch:start],re.S)
+        assert match,(program,'points initialization')
+        address=int.from_bytes(match[1],'big')
+        at=address-ORIGIN
+        assert struct.unpack_from('>H',mmd,at)[0]==12
+        points=[mmd[at+off:at+off+1+5*mmd[at+off]].hex() for off in struct.unpack_from('>6H',mmd,at)]
+        records.append(dict(kind=85,retail_id=28,tile=0x6c6,address=address,frames=points))
         pc = (PC.parent / f'R3/COL3{program[3]}.C').read_text(encoding='latin1')
         palettes = {}
         for name in ('zone3colboss1', 'zone3colboss0'):
@@ -683,7 +680,43 @@ def wacky_workbench_boss(disc, report):
                       program_sha256=hashlib.sha256(mmd).hexdigest(),
                       vram_sha256=hashlib.sha256(vram).hexdigest(),
                       tool_sha256=hashlib.sha256(pathlib.Path(__file__).read_bytes()).hexdigest())
-        (path / 'source.json').write_text(json.dumps(source, indent=2) + '\n')
+        # egg6_cgchg requests PLC 20 and switches Eggman's tile base. His
+        # machine switches to the second bank when it becomes the wreck.
+        escape_init = bytes.fromhex('117c0004001c4228001a317c03000002')
+        wreck_init = bytes.fromhex('117c0001001a117c00400019117c00100016317c23930002')
+        assert mmd.count(escape_init) == mmd.count(wreck_init) == 1
+        escape_at = mmd.index(escape_init)
+        assert mmd[escape_at-8:escape_at-4] == bytes.fromhex('70144eb9')
+        escape_script = bytes.fromhex('020b0e0d100c0f0d10ff')
+        assert mmd.count(escape_script) == 1
+        escape_frames = sorted(set(escape_script[1:-1]))
+        ending_vram = bytearray(vram)
+        ending_art = dict(loaded)
+        ending_banks = entries(20)
+        assert [dest//32 for _, dest in ending_banks] == [0x300, 0x393]
+        for addr, dest in ending_banks:
+            art = nemesis(mmd[addr-ORIGIN:])
+            ending_vram[dest:dest+len(art)] = art
+            ending_art[hex(dest//32)] = dict(plc=20, address=hex(addr), tiles=len(art)//32,
+                                              sha256=hashlib.sha256(art).hexdigest())
+        ending_records = []
+        for oid, kind, tile, poses in ((52,254,0x300,[0]+escape_frames),(53,255,0x2393,[1])):
+            actor = next(r for r in records if r['retail_id']==oid)
+            ending_records.append(dict(actor, kind=kind, tile=tile, frame_ids=poses,
+                                       frames=[actor['frames'][i] for i in poses]))
+        ending_path = ROOT / f'build/zone-object-source/{name}-boss-ending'
+        ending_path.mkdir(parents=True, exist_ok=True)
+        (ending_path/'vram.bin').write_bytes(ending_vram)
+        ending_source = dict(source, objects=ending_records, art=ending_art,
+                             vram_sha256=hashlib.sha256(ending_vram).hexdigest())
+        (ending_path/'source.json').write_text(json.dumps(ending_source, indent=2)+'\n')
+        # Keep each regular pose only for the phase in which it can display.
+        fight_records = []
+        for r in source['objects']:
+            keep = 11 if r['kind']==240 else 1 if r['kind']==241 else len(r['frames'])
+            fight_records.append(dict(r, frames=r['frames'][:keep]))
+        source['objects'] = fight_records
+        (path/'source.json').write_text(json.dumps(source, indent=2)+'\n')
         # Before PLC 19 completes, the four entry actors use PLC 1/2 art.
         # Live C/D captures through the load show these mapping poses.
         entry_poses = {52: (0, 1, 2, 3), 53: (0,), 54: (0,), 55: (0, 1, 2, 3)}
@@ -796,6 +829,40 @@ def stardust_speedway_boss(disc, report):
                       tool_sha256=hashlib.sha256(pathlib.Path(__file__).read_bytes()).hexdigest(),
                       palette_patch=dict(offset=16,count=6,words=colors.hex()))
         (path/'source.json').write_text(json.dumps(source,indent=2)+'\n')
+        # The race finish replaces the Metal Sonic tiles with Amy and her
+        # hearts. Both actors share the mapping table; their palette lines differ.
+        at = table+struct.unpack_from('>H',mmd,table+2*4)[0]
+        assert struct.unpack_from('>h',mmd,at)[0]==0
+        addr,dest = struct.unpack_from('>IH',mmd,at+2)
+        art = nemesis(mmd[addr-ORIGIN:])
+        assert (dest//32,len(art)//32)==(0x3cb,181)
+        finish_vram = bytearray(vram)
+        finish_vram[dest:dest+len(art)] = art
+        finish_actors = []
+        for kind,oid,tile in ((136,51,0xa3cb),(137,52,0x3cb)):
+            start = routines[oid-1]-ORIGIN
+            end = min(a-ORIGIN for a in routines if a-ORIGIN>start)
+            code = mmd[start:end]
+            store = bytes.fromhex('317c')+struct.pack('>H',tile)+bytes.fromhex('0002')
+            assert code.count(store)==1
+            pos = code.index(store)+len(store)
+            mapping_store = re.search(rb'\x21\x7c(....)\x00\x04',code[pos:pos+16],re.S)
+            assert mapping_store
+            address = struct.unpack('>I',mapping_store[1])[0]
+            base = address-ORIGIN
+            assert struct.unpack_from('>H',mmd,base)[0]==40
+            frames = [mmd[base+off:base+off+1+5*mmd[base+off]].hex()
+                      for off in struct.unpack_from('>20H',mmd,base)]
+            actor = dict(kind=kind,retail_id=oid,tile=tile,address=address,frames=frames)
+            assert read_tiles(actor)==set(range(dest,dest+len(art),32))
+            finish_actors.append(actor)
+        finish_path = ROOT/f'build/zone-object-source/{name}-boss-ending'
+        finish_path.mkdir(parents=True,exist_ok=True)
+        (finish_path/'vram.bin').write_bytes(finish_vram)
+        finish_source = dict(source,objects=finish_actors,art=[dict(plc=4,address=addr,destination=dest,
+                             tiles=len(art)//32,sha256=hashlib.sha256(art).hexdigest())],
+                             vram_sha256=hashlib.sha256(finish_vram).hexdigest())
+        (finish_path/'source.json').write_text(json.dumps(finish_source,indent=2)+'\n')
         (OUT/f'boss7{name[-1]}.pal').write_bytes(colors)
         result[name] = dict(kinds=[r['kind'] for r in records],poses=sum(len(r['frames']) for r in records),
                             program_sha256=source['program_sha256'],vram_sha256=source['vram_sha256'])
@@ -965,21 +1032,48 @@ def main():
                                 f'objects{key}.bin': hashlib.sha256(x['objects']).hexdigest()}
         report['programs'][program] = entry
     # Act 2 swing (object 0x29, BRANKO1.C): mappings from the R12A routine,
-    # art = the platform sheet at tile $44BE. Validate the locator on R11A's
+    # and graphics from its section PLC. Validate the locator on R11A's
     # springboard (0x28) and spinning disc (0x09) against the disassembly first.
     for object_id, folder in [(0x28, 'Springboard'), (0x09, 'Spinning Disc')]:
         _, found = object_mappings(template, object_id)
         expected = [bytes(f[:1 + 5 * f[0]]) for f in assembly_frames(LEVEL / f'Palmtree Panic/Objects/{folder}/Data/Mappings.asm')]
         if found[:len(expected)] != expected:
             raise SystemExit(f'R11A {folder} mappings differ from the disassembly')
-    code, swing = object_mappings(disc['R12A__.MMD'], 0x29)
-    if [f[0] for f in swing[:3]] != [1, 2, 1] or code.find(b'\x31\x7c\x44\xbe\x00\x02') < 0:
-        raise SystemExit('R12A swing mappings not found')
-    platform_art = (LEVEL / 'Palmtree Panic/Objects/Platform/Data/Art.nem').read_bytes()
-    if platform_art not in disc['R12A__.MMD']:
-        raise SystemExit('R12A platform art differs from the disassembly')
-    (OUT / 'swing12A.map').write_bytes(b''.join(swing[:3]))
-    report['swing'] = {'object': '0x29', 'frames': [f.hex() for f in swing[:3]], 'tile': '0x44BE', 'art': 'Palmtree Panic/Objects/Platform/Data/Art.nem'}
+    # The swing calls SetObjectTileID with index 17. A later routine in the
+    # program uses immediate tile $44BE for a different object.
+    swing_sources = {}
+    for era in 'ABCD':
+        program = f'R12{era}'
+        mmd = disc[program + '__.MMD']
+        code, mappings = object_mappings(mmd, 0x29)
+        call = re.search(rb'\x70\x11\x4e\xb9(....)', code[:0x154], re.S)
+        assert call and [m[0] for m in mappings[:3]] == [1, 2, 1], program
+        routine = int.from_bytes(call[1], 'big') - ORIGIN
+        assert mmd[routine:routine + 2] == bytes.fromhex('43f9'), program
+        table = struct.unpack_from('>I', mmd, routine + 2)[0] - ORIGIN
+        subtypes = table + struct.unpack_from('>H', mmd, table + 2 * 17)[0]
+        tile = struct.unpack_from('>H', mmd, subtypes)[0]
+        assert tile < 0x800, (program, tile)  # Sonic's palette, no flip.
+        table = cc_plc_table(mmd, program)
+        banks = set()
+        for i in range(struct.unpack_from('>H', mmd, table)[0] // 2):
+            plc = table + struct.unpack_from('>H', mmd, table + 2 * i)[0]
+            for j in range(struct.unpack_from('>h', mmd, plc)[0] + 1):
+                source, dest = struct.unpack_from('>IH', mmd, plc + 2 + 6 * j)
+                if dest == tile * 32:
+                    art = nemesis(mmd[source - ORIGIN:])
+                    if len(art) == 14 * 32:
+                        banks.add(art)
+        assert len(banks) == 1, (program, tile)
+        art = banks.pop()
+        if era == 'A':
+            swing_art, swing = art, mappings[:3]
+        assert art == swing_art and mappings[:3] == swing, program
+        swing_sources[program] = hex(tile)
+    (OUT / 'swing12A.map').write_bytes(b''.join(swing))
+    (OUT / 'swing12.art').write_bytes(swing_art)
+    report['swing'] = {'object': '0x29', 'frames': [f.hex() for f in swing],
+                       'tiles': swing_sources, 'art_sha256': hashlib.sha256(swing_art).hexdigest()}
     # Act 2 collapsing platform (object 0x20): the debug item mappings (ledge, one
     # frame; single-row platform, two frames) and the piece mappings the break-up
     # code loads with move.l #map,oMap(a1). All four Act 2 eras are identical, and

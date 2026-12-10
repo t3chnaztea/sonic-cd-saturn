@@ -110,6 +110,15 @@ int scd_r4_row_start(unsigned id,int x,const int32_t *layers,int y){
    evaluated from the frame number. */
 #include "background_r4_palette.inc"
 static struct { int id; unsigned tick; uint8_t tim[7],cnt[7],set[64]; uint16_t color[64]; } r4_pal={-1,0,{0},{0},{0},{0}};
+/* FUNSUI4 init: $0646, $0A8A, $0EEE in the normal palette. Keep the
+   writes until a later palette script or a stage reload replaces them. */
+void scd_r4_fountain_palette(uint16_t *out){
+    static const uint16_t colors[]={0x8000|(13<<10)|(8<<5)|13,0x8000|(22<<10)|(17<<5)|22,0xffff};
+    for(unsigned i=0;i<3;i++){
+        out[55+i]=r4_pal.color[55+i]=colors[i];
+        r4_pal.set[55+i]=1;
+    }
+}
 static void r4_clchg(const r4_pal_call *c){
     uint8_t *t=&r4_pal.tim[c->timer],*n=&r4_pal.cnt[c->timer];
     if((int8_t)--*t>=0)return;

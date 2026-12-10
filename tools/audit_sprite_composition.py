@@ -18,7 +18,7 @@ import convert_objects as converter
 from sprite_composition import source_sprite
 
 ROOT = converter.ROOT
-INPUTS = ['objects12A.bin', 'objects13C.bin', 'objects13D.bin', 'swing12A.map',
+INPUTS = ['objects12A.bin', 'objects13C.bin', 'objects13D.bin', 'swing12A.map', 'swing12.art',
           'collapse12.map', 'boss13.map', 'boss-robotnik.tiles', 'boss-parts.tiles',
           'boss13C.pal', 'boss13D.pal', 'boss3C.pal', 'boss3D.pal', 'boss4C.pal', 'boss4D.pal',
           'boss5C.pal', 'boss5D.pal', 'boss6C.pal', 'boss6D.pal']

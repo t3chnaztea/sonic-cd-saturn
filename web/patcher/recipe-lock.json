@@ -1,16 +1,16 @@
 {
   "status": "PASS",
-  "sha256": "15d30e431e5e02ebd11dcb0443a37f24702796c030489948fa5b0cbced6d66b4",
-  "literal_bytes": 625807,
+  "sha256": "f4d544f9f248c0c025686a57b89b8110627405a3fe55a8fd205144deff99ca64",
+  "literal_bytes": 627187,
   "literal_bytes_by_class": {
-    "program": 608046,
-    "ISO-structure": 11408,
+    "program": 609295,
+    "ISO-structure": 11539,
     "project-CD-text": 18,
     "PoneSound-program": 6335
   },
   "policy": "recipe-no-initialized-data-v5",
   "audit_sources": {
-    "audit-recipe.py": "23328149514b9b95016eb286414e438fea5b5d46fd87639df9e7c2e4a1390131",
+    "audit-recipe.py": "c584bdc83008f738498eb3f22ea389b62a30bbf77fffea244b331b89d92e770c",
     "recipe_elf.py": "91724471421ddaba0f1a49798b8c535f7e26378fe9570bc3eafc118ce64a540e",
     "recipe_provenance.py": "e0502f09ca961185fe472109c7395c025015c9a28ef02073ea87b6e7473b6d48",
     "recipe_types.py": "8d4962ea99a9ef06d8c5cdc742e12a54d2724923bc8a773adc159c02c0931eec",

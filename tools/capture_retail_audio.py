@@ -34,7 +34,7 @@ if sys.argv[1]=='fm':
                     # Tidal Tempest (R4 soundset): exit, bubble, tagameb, drown, switch.
                     161,173,179,182,191,
                     # Quartz Quadrant (R5 BOSS_5.C soundset): FM $C4 drill/catcher, $CB bomb drop.
-                    196,203]:
+                    196,203,177,178,186,187,192,197,199,201,208,218]:
         ram[0x1c09]=0xe0;frames(20);chunks.clear();ram[0x1c09]=request;frames(300 if request in (200,216) else 180)
         raw=b''.join(chunks);samples=array.array('h',raw)
         assert max(samples)>1000 and min(samples)<-1000
@@ -88,7 +88,7 @@ else:
         frames(30)
         # PCM id -> native request. PCMS_YES ($B5) is the extra life, sub_sync(122)
         # (WaveRequest(79)); its native number avoids FM $B5 (181) and FM $B4 (180).
-        for pcm,request in [(177,177),(178,178),(181,122),(183,183)]:
+        for pcm,request in [(177,118),(178,119),(181,122),(183,183)]:
             chunks.clear();ext[offset+(0x40022^1)]=pcm;frames(150)
             raw=b''.join(chunks);samples=array.array('h',raw)
             assert max(map(abs,samples))>1000

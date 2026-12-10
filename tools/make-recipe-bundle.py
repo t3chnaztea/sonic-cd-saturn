@@ -16,8 +16,8 @@ from recipe_tables import build as build_tables,materialize
 from recipe_iso import catalog,structure,boot_blobs,boot_tables
 
 ROOT=Path(__file__).resolve().parents[1]
-BIN_SHA='85ce3c98266b409fd66c62056dfa6e6c30893750bf1b21c64f48cfc761219b3d'
-CUE_SHA='bf6671edc1bd23c5a34ffed8ee46df38a0328fef1fb3789ae5d4113e415e8b43'
+BIN_SHA='e5e1e97432d8254b858deee908eb7c8e15988aa5fbaf03b8ae5b2718897f1d7c'
+CUE_SHA='694fac26cfa04970133078e49bf9de16f9f31ce32b14d123f4faef64edfc361b'
 
 
 def digest(path):
@@ -150,7 +150,7 @@ def make(out,cache):
         iso_layout=layout,boot_blobs=boots,data_track=data_track,firmware=firmware,linked_symbols=symbols,elf_sha256=elf.sha256,
         us_iso=record(ROOT/'build/retail/sonic.iso'),
         payload_sha256=hashlib.sha256(payload.data).hexdigest(),literal_ranges=payload.ranges)
-    manifest=dict(format=2,version='V0.085',sources=sources,derivations=derived,ops=ops,
+    manifest=dict(format=2,version='V0.086',sources=sources,derivations=derived,ops=ops,
         target=dict(bytes=target.stat().st_size,sha256=BIN_SHA,cue=cue.read_text(),cue_sha256=CUE_SHA),construction=construction)
     header=json.dumps(manifest,separators=(',',':'),ensure_ascii=True).encode()
     if len(header)>16*1024*1024:raise ValueError('Header exceeds browser cap')

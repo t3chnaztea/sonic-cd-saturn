@@ -114,7 +114,7 @@ static void okusieso_ball(sprite_status *o){
                 if(o->yspeed.w>=0 && (uint16_t)(o->yposi.w.h-mm_w(o,29))<=8){
                     o->yposi.w.h=mm_w(o,29)+4;m->actfree[20]|=8;o->actfree[20]|=8;m->patno=4;o->yspeed.w=0;
                 }else if(!o->yspeed.w){++o->patno;o->colino=164;o->sprpri=4;}
-                /* yspeed.w == 57344: never true for a short. */
+                else if(o->yspeed.w==-8192)++o->patno; /* retail cmpi.w #$E000 */
             }
         }
     }
