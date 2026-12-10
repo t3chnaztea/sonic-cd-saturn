@@ -165,7 +165,7 @@ Sprites are drawn by VDP1. Terrain and scrolling backgrounds are drawn by VDP2. 
 
 ## Hardware reports
 
-Console results are the most useful thing you can send. Use the [hardware test form](https://github.com/t3chnaztea/sonic-cd-saturn/issues/new?template=hardware_report.yml) and include the BIN SHA-256, Saturn model, region, video mode, SAROO firmware and what you saw. A photo or video helps. See [CONTRIBUTING.md](CONTRIBUTING.md).
+Playtesting on real hardware is the most valuable thing you can do for this port. Use the [hardware test form](https://github.com/t3chnaztea/sonic-cd-saturn/issues/new?template=hardware_report.yml) and include the BIN SHA-256, Saturn model, region, video mode, SAROO firmware and what you saw. A phone photo of the screen helps a lot. [How to send a playtest](CONTRIBUTING.md).
 
 ## Credits
 

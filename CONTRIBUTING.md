@@ -8,11 +8,15 @@ Everyone who takes part follows the [Code of Conduct](CODE_OF_CONDUCT.md).
 
 ## What helps most
 
-1. **Console test reports.** The project needs results from real Saturn
-   hardware more than anything else. Use the
+1. **Playtests on real hardware.** That's the most valuable thing you can do
+   for this port. Use the
    [hardware report form](https://github.com/t3chnaztea/sonic-cd-saturn/issues/new?template=hardware_report.yml).
-   Include the BIN SHA-256, Saturn model, region, video mode and SAROO
-   firmware.
+   Include the BIN SHA-256, Saturn model, region, video mode, how you loaded
+   it (SAROO or another ODE with its firmware, or a burned CD-R), what you
+   played and what happened. If you also tried an emulator, name it and its
+   version. A screenshot or a phone photo of the screen helps a lot. So does a
+   short video. Thank you to everyone who's already sent one. Those reports
+   found a MiSTer boot failure and two wrong sound effects I'd missed.
 2. **Bug reports** with a zone, act, era and steps to reproduce. Use the
    [bug report form](https://github.com/t3chnaztea/sonic-cd-saturn/issues/new?template=bug_report.yml).
 3. **Fixes for the known issues** listed in the [README](README.md#known-issues-in-v0078).
