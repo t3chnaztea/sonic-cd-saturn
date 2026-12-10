@@ -1658,8 +1658,8 @@
     },
     {
       "path": "tools/extract_mmd.py",
-      "bytes": 79354,
-      "sha256": "70422e92b9a214bfda2671d695c1c8d262e31c9b980b4f252c7f6406c7f8f01d"
+      "bytes": 79631,
+      "sha256": "f446a802f97155f53f27a71f2f58b4f75e9fdb9399632abb500b75749844694e"
     },
     {
       "path": "tools/extract_scroll_limits.py",
@@ -2643,8 +2643,8 @@
     },
     {
       "path": "tools/zone_object_assets.py",
-      "bytes": 35685,
-      "sha256": "af18e977731b02463c66bc8e52946ed567b5a4a2b51ba81a809ea58be7cb788c"
+      "bytes": 35835,
+      "sha256": "3260a65778cc2320407c19295250114ec98f531fe4a91f0c98cd9cc23b447d78"
     },
     {
       "path": "tools/zone_object_source.py",

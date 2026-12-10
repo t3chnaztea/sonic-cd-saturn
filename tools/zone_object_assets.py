@@ -187,8 +187,9 @@ def mm1_seesaw_bee(name, program, path):
     main=SOURCE/name
     actors=json.loads((main/'source.json').read_text())['objects']
     vram=bytearray((main/'vram.bin').read_bytes())
-    assert program.count(bytes.fromhex('337c43a00002137c00060018137c0005001a'))==1
-    assert program.count(bytes.fromhex('0c68e000001266045228001a'))==1
+    from retail_span import disc_span
+    assert program.count(disc_span('R81A__.MMD', 0xb56a, 18, '2fe7cf82f688da7341faffab06afbd3529a22eeb3726e21b320a4550839f0c18'))==1
+    assert program.count(disc_span('R81A__.MMD', 0xb790, 12, 'efaa42a7babaaf5984366a7398fad11282abbf56a5c783b6e21b05271c8373d0'))==1
     records=[]
     for actor in actors:
         kind=actor['kind']&255

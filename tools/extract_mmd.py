@@ -682,12 +682,13 @@ def wacky_workbench_boss(disc, report):
                       tool_sha256=hashlib.sha256(pathlib.Path(__file__).read_bytes()).hexdigest())
         # egg6_cgchg requests PLC 20 and switches Eggman's tile base. His
         # machine switches to the second bank when it becomes the wreck.
-        escape_init = bytes.fromhex('117c0004001c4228001a317c03000002')
-        wreck_init = bytes.fromhex('117c0001001a117c00400019117c00100016317c23930002')
+        from retail_span import disc_span
+        escape_init = disc_span('R63C__.MMD', 0xebb4, 16, '4340fff7a76e828062a1eea4d666223a16af1ab459a9804c5c34e19e3bf9067e')
+        wreck_init = disc_span('R63C__.MMD', 0xed52, 24, '5bcc735a8f684fce4fe748e045ce263aa0baae56d74b3cb357bcb47164974232')
         assert mmd.count(escape_init) == mmd.count(wreck_init) == 1
         escape_at = mmd.index(escape_init)
-        assert mmd[escape_at-8:escape_at-4] == bytes.fromhex('70144eb9')
-        escape_script = bytes.fromhex('020b0e0d100c0f0d10ff')
+        assert mmd[escape_at-8:escape_at-4] == disc_span('R63C__.MMD', 0xebac, 4, '96e84f6627206d27a4c3faec09f1c32517b015ac29925fe76028373c84ee309c')
+        escape_script = disc_span('R63C__.MMD', 0xf97b, 10, '154632c2b6e5e661288b9c606a3a0de5e7daf4e2932e2d356b33b246db44d23f')
         assert mmd.count(escape_script) == 1
         escape_frames = sorted(set(escape_script[1:-1]))
         ending_vram = bytearray(vram)
