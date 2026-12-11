@@ -1603,8 +1603,8 @@
     },
     {
       "path": "tools/check_world.py",
-      "bytes": 23095,
-      "sha256": "1dd3e38a6046a4c9bbb4c1bcfcb9586178e75d2c7e413f6e0dd090ce20a858e2"
+      "bytes": 23847,
+      "sha256": "bfb2d57bfca60dd6427909cace769b14756c64e8ddbf2bc775d82f1bed24be4a"
     },
     {
       "path": "tools/check_zone_object_target.py",
