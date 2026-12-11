@@ -2653,8 +2653,8 @@
     },
     {
       "path": "tools/zone_release_evidence.py",
-      "bytes": 10672,
-      "sha256": "6475650de513222165c07529bf4a8f0fcb2679fd251dce0792826bcb912278ea"
+      "bytes": 10697,
+      "sha256": "5dbba76a034d15b5c6996f1db6d4f480501a2531a35923ca3c9d41cd6c7792c4"
     }
   ],
   "references": [
