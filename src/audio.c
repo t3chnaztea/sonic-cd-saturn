@@ -203,7 +203,7 @@ void scd_audio_bank(int bank){
 int scd_audio_bank_current(void){return sfx_bank;}
 void scd_audio_stage(unsigned zone,unsigned era){
     if(zone>=7 || era>=4)return;
-    scd_audio_bank(zone==0?0:zone==1?1:zone==2?3:zone==3?4:-1); /* SFXZ2 is bank 3, SFXZ3 bank 4 */
+    scd_audio_bank(zone<2?(int)zone:(int)zone+1); /* Bank 2 belongs to the special stage. */
     music_zone=zone;scd_audio_era(era);
 }
 void scd_audio_results(void){scd_audio_era(4);}
@@ -258,7 +258,9 @@ void scd_audio_request(short request) {
        against the retail Z80 headers by tools/cc_pocket_source.py. */
     if(request==159 && sfx_bank>=0)for(unsigned i=0;i<sfx_bank_counts[sfx_bank];i++)
         if(sfx_bank_effects[sfx_bank][i].request==215)m68k_com->pcmCtrl[EFFECT_COUNT+i].sh2_permit=0;
-    ponesound_pcm_play(sample,sample==3?PCM_FWD_LOOP:PCM_SEMI,6);
+    unsigned level=(unsigned)sample<EFFECT_COUNT?effect_send_levels[sample]:
+        sfx_bank_effects[sfx_bank][sample-EFFECT_COUNT].send_level;
+    ponesound_pcm_play(sample,sample==3?PCM_FWD_LOOP:PCM_SEMI,level);
 }
 
 scd_audio_diagnostics scd_audio_get_diagnostics(void) {
@@ -273,7 +275,7 @@ void scd_audio_test(int kind) {
     ponesound_set_master_volume(15);
     if(kind==2){music_play(starts[music_slot],1);return;}
     test_ticks=90;
-    if(kind==1){if(copy_ok)ponesound_pcm_play(1,PCM_SEMI,6);return;}
+    if(kind==1){if(copy_ok)ponesound_pcm_play(1,PCM_SEMI,effect_send_levels[1]);return;}
     /* Independent sound-chip probe: no disc data and no 68000 driver commands. */
     volatile uint16_t *wave=(volatile uint16_t *)SCSP_RAM(0x7f000);
     for(unsigned i=0;i<128;i+=2) {

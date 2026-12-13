@@ -4,7 +4,7 @@
     {
       "path": "Makefile",
       "bytes": 8260,
-      "sha256": "9f92effbb3d25c539176a50ad538653f09396a84eca801351e10a04a1a2ed019"
+      "sha256": "21b8e130a3504948648607187da3f244cc2160e93bb6037dee5763a9eb6c2e4d"
     },
     {
       "path": "sources.lock.json",
@@ -38,8 +38,8 @@
     },
     {
       "path": "src/audio.c",
-      "bytes": 15969,
-      "sha256": "357fee17c3ed35d903fac6e89f707577f9a69cc37638e46adc9564ec2eb011d6"
+      "bytes": 16131,
+      "sha256": "201665cbb43568cc7d8b215e92675f793a74897a4296f420825f39854ddf302a"
     },
     {
       "path": "src/audio.h",
@@ -73,13 +73,13 @@
     },
     {
       "path": "src/background_r4.c",
-      "bytes": 7114,
-      "sha256": "2bf7bf683888aa5b9ba073f8558a6669282acbc0be4c16df8e00e925999bbf72"
+      "bytes": 7516,
+      "sha256": "33e4e967b74dcddf8f82f4aab2d85559ab94a6d9421ee5f663ec343479aff949"
     },
     {
       "path": "src/background_r4.h",
-      "bytes": 2089,
-      "sha256": "3d300c2276b15adeba3b190f9ff678f457cea2e89758c627f3cb0b3a0d6d0529"
+      "bytes": 2134,
+      "sha256": "f2a5a96ae96a3ffc1ec48b64596783264e6b63d18424534682bdcff8e8d7b27c"
     },
     {
       "path": "src/background_r5.c",
@@ -93,8 +93,8 @@
     },
     {
       "path": "src/background_r6.c",
-      "bytes": 10716,
-      "sha256": "9acb97dceba39b25b17488ddac00bb9875aff474b2d65b8619ad13d3f082d09d"
+      "bytes": 10736,
+      "sha256": "26c7015cea49795283765da1fe7f990768e0256436ca8201287ef225be5ae084"
     },
     {
       "path": "src/background_r6.h",
@@ -113,8 +113,8 @@
     },
     {
       "path": "src/boss.c",
-      "bytes": 36575,
-      "sha256": "9c5661124c28f4ef3199ab093bb351e68935ba00a6307219d4cfb53da189d22e"
+      "bytes": 36572,
+      "sha256": "2090c1cb95960a102a1a6209cdb80cc6448acffd8c0d573c9392e9aebd082783"
     },
     {
       "path": "src/boss_r3.c",
@@ -133,8 +133,8 @@
     },
     {
       "path": "src/boss_r6.c",
-      "bytes": 4170,
-      "sha256": "4d5ca77e732a02d7647003e1dd2f05f302f6bc2535b6ee8845db126b83b73a48"
+      "bytes": 4224,
+      "sha256": "1f3b81730e11b766f881fddd67b10ed00e5da473aeda29110243b83b29ce0401"
     },
     {
       "path": "src/boss_r7.c",
@@ -353,8 +353,8 @@
     },
     {
       "path": "src/main.c",
-      "bytes": 175439,
-      "sha256": "4d85ea9f2d83cb2c2bd42c62adaa1b6e5acf977670789ef99fa01e5e2862aa2e"
+      "bytes": 178221,
+      "sha256": "5dc5a4b16ad424c21b5538d246c8b5567f3ac77cdbcc50ab00392b18089f74cc"
     },
     {
       "path": "src/music_routes.h",
@@ -363,8 +363,8 @@
     },
     {
       "path": "src/objects.c",
-      "bytes": 168157,
-      "sha256": "7d9581c9c846d33909d87d2d6ecde12fb1dcd8ab3a24c28762fa9e253a6189eb"
+      "bytes": 168399,
+      "sha256": "0aaa0a49cb4408b6e66e88c214449f5f1f1071794e966e7b4f33c40b7d4f0905"
     },
     {
       "path": "src/objects_banpa.inc",
@@ -423,13 +423,13 @@
     },
     {
       "path": "src/objects_mecasnc3.inc",
-      "bytes": 8938,
-      "sha256": "f565a1140e21a0e83bcc51f6a52a76775b7f65b439f45a5cecf5fb68df405d93"
+      "bytes": 9069,
+      "sha256": "ad3f13b1c0594858c3816595a3b63178ded994699be4fc00c53a99f0efe40727"
     },
     {
       "path": "src/objects_mm.inc",
-      "bytes": 7730,
-      "sha256": "7a5a08a8ddeb3fe20f0687529dbb7258f809ffd9f8adc6310f7a1fbb8bcb8214"
+      "bytes": 7789,
+      "sha256": "03d24c75cf73108898ae5aa8972725bb9874fa4c1f2abb28947a5d1a2e51d0ec"
     },
     {
       "path": "src/objects_mm_act1.inc",
@@ -438,8 +438,8 @@
     },
     {
       "path": "src/objects_mm_act1b.inc",
-      "bytes": 9604,
-      "sha256": "6e3d472da0bb68742f92f6484cb54c52019c0d7410c6d891fc3a386bf7420756"
+      "bytes": 9621,
+      "sha256": "89e97f51f3efc836d06b51573649de4a0f98245bc693f8a1a5ac5a551c898052"
     },
     {
       "path": "src/objects_mm_act2.inc",
@@ -588,8 +588,8 @@
     },
     {
       "path": "src/objects_tt_hazards.inc",
-      "bytes": 12628,
-      "sha256": "e8c8c4c85b946276a5d2658427b4449ff7de9d737638abf0f54ba2f09a5f501e"
+      "bytes": 12655,
+      "sha256": "8f5e8619e26931747c970c6794b51aad4f0bc2011a831b05d7867d2195f581e6"
     },
     {
       "path": "src/objects_tt_platforms.inc",
@@ -643,8 +643,8 @@
     },
     {
       "path": "src/player.c",
-      "bytes": 47917,
-      "sha256": "03b64ca264a4fb71b6fad4075ef595256e20dea5491380704ab1b665a5995a05"
+      "bytes": 48002,
+      "sha256": "30a9041522df593bcb59a3562223329e27fb7e0accb000c976f82ab7d66a4843"
     },
     {
       "path": "src/player_plus.c",
@@ -728,23 +728,23 @@
     },
     {
       "path": "src/scd_objects.h",
-      "bytes": 11943,
-      "sha256": "93c90ae1f48efd76883a159aabc1ddb8b6e99c381122bff84ad82647669cdc8c"
+      "bytes": 11988,
+      "sha256": "a7035e42bc6f832b7448656bdd7c232c63514d40928f6fb0d0b15d8230bc3038"
     },
     {
       "path": "src/scd_player.h",
-      "bytes": 4014,
-      "sha256": "420dec9278c9fb02dab8dcb561c373e9f00da6f3b8af9ca9ccb3095d34a427f8"
+      "bytes": 4052,
+      "sha256": "25554ec013d7d8f7072bc308e1716e5e786c35bc72639304cf33d18fa1402ff5"
     },
     {
       "path": "src/sonic_animation.c",
-      "bytes": 5214,
-      "sha256": "115e617a44bad127c1d02376743e70d1b4273dbff827cdde319914d21f103a03"
+      "bytes": 5551,
+      "sha256": "852385a0534cf6b47f21256f1df345bba1efba58b3721d56ab9103ef77770828"
     },
     {
       "path": "src/sonic_animation.h",
-      "bytes": 1241,
-      "sha256": "c4aab37551afe14bdd7e3cc2f1dc1d4314a73901b77d107dce549291bac8a777"
+      "bytes": 1404,
+      "sha256": "d627506cba09ff78c84334da17b3f6ec7796cd6c98bb20af07baf2c24b2404c3"
     },
     {
       "path": "src/sonic_art.c",
@@ -828,8 +828,8 @@
     },
     {
       "path": "src/special_game_view.inc",
-      "bytes": 30163,
-      "sha256": "a2ad80023b26756e39fa3a763779c6c53d2e8759c9a5b8fe827e48975b774437"
+      "bytes": 30300,
+      "sha256": "f7c80c86541c9f70ac84426a7cc0ad002b15db7e3052501c77836ef5fb323fe3"
     },
     {
       "path": "src/special_main.c",
@@ -1134,7 +1134,7 @@
     {
       "path": "tools/audit-recipe.py",
       "bytes": 23919,
-      "sha256": "23328149514b9b95016eb286414e438fea5b5d46fd87639df9e7c2e4a1390131"
+      "sha256": "c584bdc83008f738498eb3f22ea389b62a30bbf77fffea244b331b89d92e770c"
     },
     {
       "path": "tools/audit-relocation.py",
@@ -1158,8 +1158,8 @@
     },
     {
       "path": "tools/audit_sprite_composition.py",
-      "bytes": 6282,
-      "sha256": "f3522e137afa99edc28dd7e58e99071bf14e5ab8fc1a3cee1a7358254b154ca4"
+      "bytes": 6297,
+      "sha256": "80fef52064486a0163209dfb381e80a68ae286fd64087cd0ef4e5d32702af9c6"
     },
     {
       "path": "tools/background_r3_assets.py",
@@ -1303,8 +1303,8 @@
     },
     {
       "path": "tools/capture_retail_audio.py",
-      "bytes": 6640,
-      "sha256": "ffb3ada421e603e4f0cc34d93bc377eeaf1f18da010894d130cd775b5acb529a"
+      "bytes": 6680,
+      "sha256": "8cffc1e9ade4ee4a8641fd92a0f7f81a462022cb7a84337aaeae69df21755539"
     },
     {
       "path": "tools/cc2_terrain_assets.py",
@@ -1489,7 +1489,7 @@
     {
       "path": "tools/check_journey_results.py",
       "bytes": 3905,
-      "sha256": "70bcaf89bd7c8c030cc92c1d7e8ee38c9e5e1b780edfaff1869677f4fea10479"
+      "sha256": "1f23ab0ff6f388b291e5fb745545b4c6d6eb423f0a611dada0f6961d2dc12dc8"
     },
     {
       "path": "tools/check_mm2a_et8_vram.py",
@@ -1603,13 +1603,13 @@
     },
     {
       "path": "tools/check_world.py",
-      "bytes": 23095,
-      "sha256": "1dd3e38a6046a4c9bbb4c1bcfcb9586178e75d2c7e413f6e0dd090ce20a858e2"
+      "bytes": 23847,
+      "sha256": "bfb2d57bfca60dd6427909cace769b14756c64e8ddbf2bc775d82f1bed24be4a"
     },
     {
       "path": "tools/check_zone_object_target.py",
-      "bytes": 21535,
-      "sha256": "8d7205318736c8fde01ea08dba7a001507076be55af7222acf60690e46b0ad8c"
+      "bytes": 21615,
+      "sha256": "54aed64c66087f6a9840e9127dc53ec86bb8e88519ef3d5c61077f1144978b03"
     },
     {
       "path": "tools/coming_assets.py",
@@ -1623,8 +1623,8 @@
     },
     {
       "path": "tools/convert_objects.py",
-      "bytes": 42967,
-      "sha256": "3c0e52c4fb856f2fe19650d6d8ba38a31234fd38c36c97ca479482f79ab62a37"
+      "bytes": 43045,
+      "sha256": "c0363a19d378d4cff77beb6e12cbbecc190af946450a9bd4a270ab5f66b53f4c"
     },
     {
       "path": "tools/credits_assets.py",
@@ -1658,8 +1658,8 @@
     },
     {
       "path": "tools/extract_mmd.py",
-      "bytes": 74439,
-      "sha256": "e591e369fffe97a5369b0150e4cc9f3f1501c75588596e0c281b2a1a33335d8a"
+      "bytes": 79631,
+      "sha256": "f446a802f97155f53f27a71f2f58b4f75e9fdb9399632abb500b75749844694e"
     },
     {
       "path": "tools/extract_scroll_limits.py",
@@ -1774,7 +1774,7 @@
     {
       "path": "tools/make-recipe-bundle.py",
       "bytes": 10980,
-      "sha256": "ebcaaca17da5befe057ba3617e2074c1d217e9b29917adcb1da149f3e112c78e"
+      "sha256": "3074074119f009344fb1886a752e41f2992e141faeaf032b5b131b11dfc921bf"
     },
     {
       "path": "tools/mm_host_objects.py",
@@ -1883,8 +1883,8 @@
     },
     {
       "path": "tools/prepare_audio.py",
-      "bytes": 13808,
-      "sha256": "b556923e6d20c36a0a663725b9aa0c105a9f981ea7dbdef7891abb8079443854"
+      "bytes": 15242,
+      "sha256": "9f97c7e2c3b832455a8cd0df786dfa680285c097377e6e37b24688b4275fd6fa"
     },
     {
       "path": "tools/prepare_background.py",
@@ -2368,8 +2368,8 @@
     },
     {
       "path": "tools/special_retail.py",
-      "bytes": 19983,
-      "sha256": "93c4d8e1b86ce21e5dfaa1dd4e9444257b5e61e167e0f077da11022c44c43cfb"
+      "bytes": 20007,
+      "sha256": "6fa7de8ec0cb3d2787b7e12151f0b719183bd3f760b91147efb2d2f3128d5165"
     },
     {
       "path": "tools/special_route.py",
@@ -2488,8 +2488,8 @@
     },
     {
       "path": "tools/test_objects.py",
-      "bytes": 49023,
-      "sha256": "02ace2f4704af6b878f8373e75cbce9b2a08e9bc7e31c70bfbc3ae48eea0e981"
+      "bytes": 49024,
+      "sha256": "da3753bab495451f25f675c077197f4ca82fed68cf00826361d57c43d16e6016"
     },
     {
       "path": "tools/title_assets.py",
@@ -2643,18 +2643,18 @@
     },
     {
       "path": "tools/zone_object_assets.py",
-      "bytes": 32193,
-      "sha256": "b1ad6b730b20bd9ba444c37e023863f627b00d8181071e22aa8f1c5ea3810d77"
+      "bytes": 35835,
+      "sha256": "3260a65778cc2320407c19295250114ec98f531fe4a91f0c98cd9cc23b447d78"
     },
     {
       "path": "tools/zone_object_source.py",
-      "bytes": 60465,
-      "sha256": "c1c5a9b6f92fcc83a1d014cd455efcd85c20f8e70e56bb1a1999f65802b0c86d"
+      "bytes": 60494,
+      "sha256": "f4e0724d775aca156fda7325a606f190e39806c751103e80e177405e90c6763c"
     },
     {
       "path": "tools/zone_release_evidence.py",
-      "bytes": 10672,
-      "sha256": "6475650de513222165c07529bf4a8f0fcb2679fd251dce0792826bcb912278ea"
+      "bytes": 10697,
+      "sha256": "5dbba76a034d15b5c6996f1db6d4f480501a2531a35923ca3c9d41cd6c7792c4"
     }
   ],
   "references": [

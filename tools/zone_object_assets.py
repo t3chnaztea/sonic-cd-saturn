@@ -30,7 +30,7 @@ SOURCE = ROOT/'build/zone-object-source'
 # per piece: R42A's era holds both only so (composited, 62,560 of 61,440 B).
 PIECES = {4: {119: 'funsui4', 127: 'et4', 108: 'kuzure4', 103: 'rblk4', 133: 'wave', 31: 'flower', 132: 'exit2'},
           # KDAI6 per piece (+12 records) frees 2,560 B of R61B's VDP1 era for the flower.
-          5: {244: 'egg5'}, 6: {240: 'egg6boss', 139: 'kdai6'}, 7: {145: 'slight7'},
+          5: {244: 'egg5'}, 6: {254: 'egg6 escape', 240: 'egg6boss', 139: 'kdai6'}, 7: {145: 'slight7'},
           # Metallic Madness: nokogiri's 18 saw poses composite to 112,896 B.
           8: {159: 'nokogiri', 166: 'okusieso', 71: 'piston', 169: 'et8', 240: 'egg8', 247: 'egg8meca'}}
 DEFERRED = {}
@@ -64,7 +64,7 @@ def source_paths(name):
     if name.startswith('R43'):paths+=[SOURCE/(name+'-boss'),SOURCE/(name+'-boss2')]
     # Quartz Quadrant's (BOSS_5.C, PLC 4 over PLC 2 as in every retail fight phase).
     if name.startswith('R53'):paths.append(SOURCE/(name+'-boss'))
-    if name.startswith('R73'):paths.append(SOURCE/(name+'-boss'))
+    if name.startswith('R73'):paths += [SOURCE/(name+'-boss'), SOURCE/(name+'-boss-ending')]
     # PLAYSUB flowers (tools/ss_flower_source.py): a badnik explosion grows one
     # in these acts, which have no capsule-flower art of their own. R61B fits
     # with KDAI6 stored per piece (PIECES).
@@ -72,12 +72,15 @@ def source_paths(name):
     # splash stored per piece in TT, PIECES).
     # R31's four eras share a 62,240 B arena: ZAR5 (zar5_layout).
     if name.startswith(('R7','R8','R31','R32','R41','R42','R5','R61','R62')):paths.append(SOURCE/(name+'-flower'))
+    if name in ('R41A','R42A'):paths.append(SOURCE/(name+'-generator'))
+    if name.startswith('R81'):paths.append(SOURCE/(name+'-seesaw-bee'))
     if name.startswith('R63'):
         paths.append(SOURCE/(name+'-boss'))
         paths.append(SOURCE/(name+'-boss-entry'))
+        paths.append(SOURCE/(name+'-boss-ending'))
         paths += [SOURCE/(name+f'-boss-beam{i}') for i in range(3)]
     # Acts 1-2: BOBINB.C break frames for PLAYSP3.C's bumper blocks (tools/extract_mmd.py).
-    if name.startswith(('R31','R32')):paths.append(SOURCE/(name+'-bumper'))
+    if name.startswith('R3'):paths.append(SOURCE/(name+'-bumper'))
     return paths
 
 
@@ -159,6 +162,54 @@ def source_parts(record, vram, rnd=None):
         yield parts
 
 
+def tt_present_generator(name,program,path):
+    from zone_object_source import plc_banks, read_tiles
+    # R41A/R42A at the placed generator: live VRAM equals PLCs 4/6.
+    # The opening PLC 2 puts unrelated tiles at the same $450 base.
+    initial=SOURCE/name
+    obj=next(o for o in json.loads((initial/'source.json').read_text())['objects'] if o['kind']==127)
+    banks=[(dest,art) for plc,_,dest,art in plc_banks(program) if plc in (4,6) and dest==0x450*32]
+    assert len(banks)==2 and banks[0]==banks[1]
+    dest,art=banks[0]
+    assert read_tiles(obj)==set(range(dest,dest+len(art),32))
+    vram=bytearray((initial/'vram.bin').read_bytes())
+    vram[dest:dest+len(art)]=art
+    path.mkdir(exist_ok=True)
+    (path/'vram.bin').write_bytes(vram)
+    (path/'source.json').write_text(json.dumps(dict(program=name,objects=[obj],
+        vram_sha256=hashlib.sha256(vram).hexdigest(),program_sha256=hashlib.sha256(program).hexdigest()),indent=2)+'\n')
+
+
+def mm1_seesaw_bee(name, program, path):
+    # Other section banks overwrite these addresses in the shared PLC fixture.
+    # The bee's own graphics and the seesaw's bank occupy disjoint ranges.
+    from zone_object_source import own_bank, read_tiles
+    main=SOURCE/name
+    actors=json.loads((main/'source.json').read_text())['objects']
+    vram=bytearray((main/'vram.bin').read_bytes())
+    from retail_span import disc_span
+    assert program.count(disc_span('R81A__.MMD', 0xb56a, 18, '2fe7cf82f688da7341faffab06afbd3529a22eeb3726e21b320a4550839f0c18'))==1
+    assert program.count(disc_span('R81A__.MMD', 0xb790, 12, 'efaa42a7babaaf5984366a7398fad11282abbf56a5c783b6e21b05271c8373d0'))==1
+    records=[]
+    for actor in actors:
+        kind=actor['kind']&255
+        if kind not in (166,167):continue
+        dest,art=own_bank(program,actor)
+        assert read_tiles(actor)<=set(range(dest,dest+len(art),32))
+        vram[dest:dest+len(art)]=art
+        if kind==166:
+            ball=[5,6,7]
+            records.append(dict(actor,kind=166|256,tile=0x43a0,frame_ids=ball,
+                                frames=[actor['frames'][i] for i in ball]))
+        records.append(actor)
+    assert any(o['kind']==166 for o in records)
+    path.mkdir(exist_ok=True)
+    (path/'vram.bin').write_bytes(vram)
+    (path/'source.json').write_text(json.dumps(dict(program=name,objects=records,
+        program_sha256=hashlib.sha256(program).hexdigest(),vram_sha256=hashlib.sha256(vram).hexdigest()),
+        indent=2)+'\n')
+
+
 def packed_objects(name):
     """(kind, object, vram, source) for every family this era packs, in pack order.
 
@@ -186,6 +237,18 @@ def packed_objects(name):
         # Identical mappings can still draw different art from a later PLC
         # state (R63 actor 55's entry subtype versus its fight base kind).
         if kind > 255 and kind&255 in kinds and same(obj, kinds[kind&255][0]) and vram==kinds[kind&255][1]:continue
+        if rnd==4 and kind&255==112:
+            # BRUNKO4's last child is the platform. Its init adds $4000 to
+            # the tile base only for pose 1. The root fixture has pose 0.
+            assert obj['tile']==0x340 and len(obj['frames'])==3
+            frames=list(obj['frames'])
+            platform=bytearray.fromhex(frames[1])
+            for i in range(platform[0]):
+                at=3+5*i
+                word=struct.unpack_from('>H',platform,at)[0]
+                struct.pack_into('>H',platform,at,word+0x4000)
+            frames[1]=platform.hex()
+            obj=dict(obj,frames=frames)
         out.append((kind, obj, vram, source))
     if rnd == 4:
         for (kind, sub), (ckind, csub) in sorted(R4_ALIASES.items()):
@@ -485,10 +548,16 @@ def main():
                 name = f'R{rnd}{act}{era}'; path = SOURCE/name/'source.json'
                 for source_path in source_paths(name):
                     fixture=source_path.name[len(name)+1:] if source_path.name!=name else 'main'
+                    if fixture=='generator':
+                        tt_present_generator(name,disc[name+'__.MMD'],source_path)
+                        continue
+                    if fixture=='seesaw-bee':
+                        mm1_seesaw_bee(name,disc[name+'__.MMD'],source_path)
+                        continue
                     if fixture=='flower':
                         subprocess.run([sys.executable,str(ROOT/'tools/ss_flower_source.py'),'--program',name],check=True)
                         continue
-                    if fixture in ('boss','boss2','boss-entry','bumper','plc') or fixture.startswith('boss-beam'):continue
+                    if fixture in ('boss','boss2','boss-entry','boss-ending','bumper','plc') or fixture.startswith('boss-beam'):continue
                     path=source_path/'source.json'
                     old=json.loads(path.read_text()) if path.exists() else {}
                     if old.get('tool_sha256') != tool or old.get('dependencies') != inputs or old.get('program_sha256') != hashlib.sha256(disc[name+'__.MMD']).hexdigest():

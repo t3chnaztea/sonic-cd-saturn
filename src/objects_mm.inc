@@ -88,6 +88,7 @@ static unsigned mm_view_table(unsigned t,const sprite_status *o){
     case SCD_OBJ_R8_PROPERA:return h!=0;                  /* PROPERA8.C propera1 */
     case SCD_OBJ_R8_KABUTO:return l>=128;                 /* KABUTO8.C kabuto1 (tuno) */
     case SCD_OBJ_R8_SCARAB:return h==2;                   /* SCARAB.C itempat */
+    case SCD_OBJ_R8_OKUSIESO:return (o->actfree[20]&1)!=0;
     case SCD_OBJ_R8_HACHI8:return h!=0;                   /* HACHI8.C pat_hachi8_b */
     case SCD_OBJ_R8_FRIEND8:return (h&127)!=0;            /* FRIEND8.C sheep: pat_friend1 */
     case SCD_OBJ_R8_TOBIRA:{                              /* TOBIRA.C pat_tobira0-2; m_init's */

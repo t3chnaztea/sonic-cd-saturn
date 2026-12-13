@@ -116,7 +116,7 @@ static void art_miss(unsigned type,unsigned subtype,unsigned frame){
     if(n<16){scd_art_miss_mailbox[1+n]=key;scd_art_miss_counts[n]=1;scd_art_miss_mailbox[0]=(scd_art_miss_mailbox[0]&~255u)|(n+1);}
     else scd_art_miss_mailbox[0]|=256;
 }
-static uint32_t object_clut_epoch=1,object_clut_applied[OBJECT_FRAME_COUNT];
+static uint8_t object_clut_current[OBJECT_FRAME_COUNT];
 static int bg_row_keys[64],bg_row_world[64];static uint8_t bg_row_periodic[SCD_BACKGROUND_PERIODIC_ROWS];
 static uint32_t maps[2][4096] __aligned(16);
 static uint32_t coefficients[224] __aligned(16);
@@ -538,10 +538,10 @@ static int object_top(unsigned frame,unsigned flags){
 _Static_assert(OBJECT_ATLAS_BASE+OBJECT_ART_BYTES<=MM3_EXPLOSION_CLUTS && OBJECT_BASE_45>OBJECT_BASE_24,"MM3 explosion CLUTs overlap the object atlas");
 static uint8_t mm3_explosion_state;
 static void object_clut_refresh(unsigned frame){
-    if(object_stage_palette[frame]!=1 || object_clut_applied[frame]==object_clut_epoch)return;
+    if(object_stage_palette[frame]!=1 || object_clut_current[frame])return;
     volatile uint16_t *clut=(volatile uint16_t *)VDP1_VRAM(OBJECT_ATLAS_BASE+object_raw_offsets[frame]+object_widths[frame]*object_heights[frame]/2);
     clut[0]=0;for(unsigned c=1;c<16;c++)clut[c]=water_raster_active()?0x0090+object_clut_indices[frame][c]:animated_palette[16+object_clut_indices[frame][c]];
-    object_clut_applied[frame]=object_clut_epoch;
+    object_clut_current[frame]=1;
 }
 /* A frame's CLUT (VDP1 colour address); MM3 explosions use their copies once live. */
 static unsigned object_colr(unsigned frame){
@@ -622,7 +622,7 @@ static void boss_zone_cluts(int state){
     for(unsigned i=0;i<zone_art.count;i++){
         const uint8_t *f=zone_art.frames+i*SCD_ZONE_ART_RECORD;
         unsigned kind=scd_zone_art_u16(f);
-        if(stage_zone!=5 && !mm && !((kind>=240 && kind<=253) || (kind>=496 && kind<=499)))continue;
+        if(stage_zone!=5 && !mm && !((kind>=240 && kind<=255) || (kind>=496 && kind<=499)))continue;
         unsigned at=scd_zone_art_clut(f);
         if(mm){unsigned b=at/32;if(seen[b/32]>>(b%32)&1)continue;seen[b/32]|=1u<<(b%32);}
         volatile uint16_t *clut=(volatile uint16_t *)VDP1_VRAM(SCD_ZONE_ART_BASE+at);
@@ -690,6 +690,16 @@ static void warp_sonic_trails(unsigned *count,unsigned t){
     int sy=t<21?288-(int)t*8:t<141?120:120-((int)t-141)*8;
     for(unsigned trail=3;trail>0;trail--)object_sprite(count,OBJECT_BASE_200+((t+trail)/3)%5,160,sy+trail*24,0);
     object_sprite(count,OBJECT_BASE_200+(t/3)%5,160,sy,0);
+}
+static void title_card_draw_piece(unsigned *count,scd_title_card_view piece){
+    const unsigned f=piece.frame;
+    vdp1_cmdt_t *cmd=sprite_commands->cmdts+(*count)++;
+    memset(cmd,0,sizeof(*cmd));vdp1_cmdt_normal_sprite_set(cmd);
+    const vdp1_cmdt_draw_mode_t mode={.color_mode=VDP1_CMDT_CM_CLUT_16,.end_code_disable=true};
+    vdp1_cmdt_draw_mode_set(cmd,mode);vdp1_cmdt_char_size_set(cmd,title_card_frames[f].width,title_card_frames[f].height);
+    vdp1_cmdt_char_base_set(cmd,VDP1_VRAM(0x4600+title_card_frames[f].offset));
+    cmd->cmd_colr=(0x4600+title_card_frames[f].offset+title_card_frames[f].width*title_card_frames[f].height/2)/8;
+    cmd->cmd_xa=piece.x+title_card_frames[f].left;cmd->cmd_ya=piece.y+title_card_frames[f].top;
 }
 static void sprite_draw(void) {
     profile_sprite_begin();
@@ -768,7 +778,7 @@ static void sprite_draw(void) {
         const scd_sonic_animation state={player.animation,player.animation_previous,player.animation_cursor,
             player.animation_timer,player.mapping,player.render_flags};
         extern unsigned char chibi_flag;
-        int next=scd_sonic_animation_next(&state,player.speed,player.angle,player.flags,player.control,chibi_flag);
+        int next=scd_sonic_animation_next(&state,player.speed,player.angle,player.flags,player.control,chibi_flag,stage_zone);
         if(next>=0)sonic_view_prefetch((unsigned)next);
     }
     vdp1_cmdt_normal_sprite_set(sprite);
@@ -885,7 +895,7 @@ static void sprite_draw(void) {
         else if(o.type==SCD_OBJ_FLOWER)frame=OBJECT_BASE_31+o.frame;
         /* SCORE.C tenpat / ObjPoints MapSpr_Points (100 ... 10000). */
         else if(o.type==SCD_OBJ_SCORE)frame=OBJECT_BASE_28+(o.frame<6?o.frame:0);
-        else if(o.type==SCD_OBJ_GENERATOR)frame=OBJECT_BASE_45+o.frame;
+        else if(o.type==SCD_OBJ_GENERATOR)frame=era==0?OBJECT_BASE_86+(o.frame==2):OBJECT_BASE_45+o.frame;
         else if(o.type==SCD_OBJ_EXPLOSION)frame=OBJECT_BASE_24+o.frame;
         else{frame=o.type==SCD_OBJ_SPIKES?22:23;if(o.type!=SCD_OBJ_SPIKES && o.type!=SCD_OBJ_BOULDER)art_miss(o.type,o.subtype,o.frame);}
         if((feature_object==SCD_OBJ_PROJECTOR || feature_object==SCD_OBJ_ANIMAL) && (o.type==SCD_OBJ_PROJECTOR || o.type==SCD_OBJ_ANIMAL || (o.type==SCD_OBJ_EXPLOSION && o.subtype==2)) && scd_world_mailbox[57]<24){
@@ -913,18 +923,12 @@ static void sprite_draw(void) {
         scd_world_state travel=scd_world_get();
         if(!static_sprite && !audio_test && !white_hold){
             scd_title_card_view card[9];unsigned cards=scd_title_card_views(card,9);
-            /* Mega Drive sprites earlier in the list cover later ones (retail ZONE over the
-               act emblem); later VDP1 commands cover earlier ones, so draw the pieces backwards. */
-            for(unsigned i=cards;i--;){
-                const unsigned f=card[i].frame;
-                vdp1_cmdt_t *cmd=sprite_commands->cmdts+count++;
-                memset(cmd,0,sizeof(*cmd));vdp1_cmdt_normal_sprite_set(cmd);
-                const vdp1_cmdt_draw_mode_t mode={.color_mode=VDP1_CMDT_CM_CLUT_16,.end_code_disable=true};
-                vdp1_cmdt_draw_mode_set(cmd,mode);vdp1_cmdt_char_size_set(cmd,title_card_frames[f].width,title_card_frames[f].height);
-                vdp1_cmdt_char_base_set(cmd,VDP1_VRAM(0x4600+title_card_frames[f].offset));
-                cmd->cmd_colr=(0x4600+title_card_frames[f].offset+title_card_frames[f].width*title_card_frames[f].height/2)/8;
-                cmd->cmd_xa=card[i].x+title_card_frames[f].left;cmd->cmd_ya=card[i].y+title_card_frames[f].top;
-            }
+            /* ObjTitleCard_Init gives the blue parent priority 4. The children
+               use priority 0. Draw the parent first, then the children in
+               reverse SAT order so earlier text pieces cover later ones. */
+            unsigned first_child=cards && card[0].frame==0;
+            if(first_child)title_card_draw_piece(&count,card[0]);
+            for(unsigned i=cards;i>first_child;i--)title_card_draw_piece(&count,card[i-1]);
         }
 #if SCD_FRAME_PROFILE
         uint16_t hud_at=cpu_frt_count_get();
@@ -1108,8 +1112,7 @@ static void load_era(void) {
             clut[c]=water_raster_active()?0x0080+index:((unsigned)stage.part[5][index*2]<<8)|stage.part[5][index*2+1];
         }
     }
-    object_clut_epoch=1;
-    for(unsigned f=0;f<OBJECT_FRAME_COUNT;f++)object_clut_applied[f]=1;
+    memset(object_clut_current,1,sizeof(object_clut_current));
     if(stage_zone)memcpy((void *)VDP2_CRAM_MODE_0_OFFSET(0,0,128),stage.part[5],128);
     water_raster_palette(water_palette());
     zone_object_art_load();boss_clut_state=-1;
@@ -1372,6 +1375,7 @@ static void draw_stage(void) {
     /* clchgctr restarts with each level program (death restart, time warp). */
     if(!scd_player_time_stop())palette_frame=scd_player_level_frames();
     scd_background_palette(bg_id(),palette_frame,stage.part[5],animated_palette);
+    if(stage_zone==2 && scd_objects_take_fountain_palette())scd_r4_fountain_palette(animated_palette);
     /* COL4 and COL5 cycles reach non-priority Tidal Tempest and Quartz Quadrant sprites
        (zone_object_view.inc masks). */
     /* Metallic Madness Act 3: HOTA8C/D.C's room fade and the lpcolorwk entries
@@ -1391,7 +1395,7 @@ static void draw_stage(void) {
     int amy=scd_objects_amy_palette(animated_palette+16)|boss_palette<<1;
     if(stage_zone==1)zone_cycle_cluts(animated_palette);
     if(amy!=previous_amy_palette){
-        object_clut_epoch++;
+        memset(object_clut_current,0,sizeof(object_clut_current));
         previous_amy_palette=amy;
     }
     vdp_dma_enqueue((void *)VDP2_CRAM_MODE_0_OFFSET(0,0,0),animated_palette,sizeof(animated_palette));
@@ -1402,6 +1406,9 @@ static void draw_stage(void) {
 }
 
 static void warp_configure(void){
+    /* The cutscene owns both the palette and the tilemap while it plays. */
+    bg_slave_stop();
+    water_raster_enable(0);
     vdp2_tvmd_display_clear();sync_frame();
     memcpy((void *)VDP2_VRAM_ADDR(1,0),warp_art+128+2240,3232);
     for(unsigned row=0;row<64;row++)for(unsigned col=0;col<64;col++){
@@ -1882,22 +1889,62 @@ static int stage_select_level_index_color(unsigned index,const uint16_t normal[5
 /* phase1prepare/2fade/3done/4failed; commandcount; snapshotbytes;
    presentedVSyncs; elapsedVBlanks; original return reason. */
 volatile uint32_t scd_stage_select_return_qa[6];
+volatile uint32_t scd_death_fade_qa[2][6];
 typedef struct {unsigned begin,end,offset;} stage_select_fade_range;
 typedef struct {
     stage_select_fade_range ranges[189+SCD_OBJECT_CAPACITY];
     uint16_t command_colors[189+SCD_OBJECT_CAPACITY],normal[512],faded[512];
 } stage_select_fade_scratch;
-static int stage_select_level_white_return(void){
+enum level_fade_mode {LEVEL_WHITE_RETURN, LEVEL_DEATH_OUT, LEVEL_DEATH_IN};
+static uint16_t level_fade_color(uint16_t color,unsigned step,enum level_fade_mode mode){
+    if(mode==LEVEL_WHITE_RETURN)return stage_select_level_white(color,step);
+    /* FadeColorToBlack subtracts red, then green, then blue. FromBlack
+       fills the channels in reverse order starting from zero. */
+    if(step==0)return mode==LEVEL_DEATH_OUT?color:color&0x8000;
+    if(step>=21)return mode==LEVEL_DEATH_IN?color:color&0x8000;
+    uint16_t result=color&0x8000;
+    for(unsigned i=0;i<3;i++){
+        unsigned channel=mode==LEVEL_DEATH_OUT?i:2-i;
+        unsigned shift=channel*5,original=(color>>shift)&31;
+        unsigned levels=(original*7+15)/31;
+        unsigned used=step<levels?step:levels;
+        unsigned left=mode==LEVEL_DEATH_OUT?levels-used:used;
+        unsigned value=left==levels && levels?original:left*31/7;
+        result|=value<<shift;
+        step-=used;
+    }
+    return result;
+}
+/* A crowded scene can exhaust the snapshot arena. Keep the restart visible
+   with the Saturn color offset when the full palette snapshot cannot fit. */
+static int level_fade_unavailable(enum level_fade_mode mode,volatile uint32_t *qa){
+    qa[0]=4;
+    if(mode==LEVEL_WHITE_RETURN){scd_stage_select_scene_qa[0]=13;return 0;}
+    unsigned start=vblank_ticks;
+    for(unsigned step=0;step<22;step++){
+        unsigned darkness=mode==LEVEL_DEATH_OUT?step:21-step;
+        act_fade_offset(-(int)(darkness*255/21));
+        if(!step && mode==LEVEL_DEATH_IN)vdp2_tvmd_display_set();
+        scd_audio_update();frames++;sync_frame();smpc_peripheral_process();
+        qa[3]=step+1;qa[4]=vblank_ticks-start;
+    }
+    if(mode==LEVEL_DEATH_OUT){vdp2_tvmd_display_clear();frames++;sync_frame();}
+    act_fade_offset(0);
+    return 0;
+}
+static int level_fade(enum level_fade_mode mode){
     /* Re-render the frozen actual list; do not resimulate objects, scroll,
        animation, score, PLC callbacks, or natural arrival. */
+    volatile uint32_t *qa=mode==LEVEL_WHITE_RETURN?scd_stage_select_return_qa:
+        scd_death_fade_qa[mode==LEVEL_DEATH_IN];
     unsigned started=0,cadence_start=0;
     unsigned count=sprite_commands->count;
-    scd_stage_select_return_qa[0]=1;scd_stage_select_return_qa[1]=count;
-    scd_stage_select_return_qa[2]=scd_stage_select_return_qa[3]=scd_stage_select_return_qa[4]=0;
+    qa[0]=1;qa[1]=count;
+    qa[2]=qa[3]=qa[4]=0;
     unsigned used=0;
     assert(count<=189+SCD_OBJECT_CAPACITY);
     stage_select_fade_scratch *scratch=malloc(sizeof(*scratch));
-    if(!scratch){scd_stage_select_return_qa[0]=4;scd_stage_select_scene_qa[0]=13;return 0;}
+    if(!scratch){return level_fade_unavailable(mode,qa);}
     bg_slave_stop();sonic_texture_wait();gameplay_clear_wait();vdp1_sync_wait();
     act_fade_offset(0);
     for(unsigned n=0;n<count;n++){
@@ -1924,83 +1971,88 @@ static int stage_select_level_white_return(void){
         }else scratch->ranges[merged++]=scratch->ranges[i];
     }
     for(unsigned i=0;i<merged;i++){scratch->ranges[i].offset=total;total+=scratch->ranges[i].end-scratch->ranges[i].begin;}
-    scd_stage_select_return_qa[2]=total;
+    qa[2]=total;
     uint8_t *saved=malloc(total?total:1);
-    if(!saved){free(scratch);scd_stage_select_return_qa[0]=4;scd_stage_select_scene_qa[0]=13;return 0;}
+    if(!saved){free(scratch);return level_fade_unavailable(mode,qa);}
     for(unsigned i=0;i<merged;i++)memcpy(saved+scratch->ranges[i].offset,(const void *)VDP1_VRAM(scratch->ranges[i].begin),scratch->ranges[i].end-scratch->ranges[i].begin);
     const volatile uint16_t *cram=(const volatile uint16_t *)VDP2_CRAM_ADDR(0);
     for(unsigned i=0;i<512;i++)scratch->normal[i]=cram[i];
     /* Refuse an active color outside the original3-bit lattice rather than
        silently quantizing a Saturn-only color into an approximate fade. */
-    int water=water_raster_active(),source_colors=1;
-    for(unsigned i=0;i<64;i++){
-        source_colors&=stage_select_level_index_color(i,scratch->normal,water);
-        source_colors&=stage_select_level_index_color(128+i,scratch->normal,water);
-    }
-    for(unsigned i=0;i<merged;i++){
-        const uint16_t *colors=(const uint16_t *)(saved+scratch->ranges[i].offset);
-        for(unsigned n=0;n<(scratch->ranges[i].end-scratch->ranges[i].begin)/2;n++)if(colors[n])
-            source_colors&=(colors[n]&0x8000)?stage_select_level_source_color(colors[n]):stage_select_level_index_color(colors[n]&0x7ff,scratch->normal,water);
-    }
-    for(unsigned n=0;n<count;n++){
-        const vdp1_cmdt_t *cmd=sprite_commands->cmdts+n;
-        unsigned kind=cmd->cmd_ctrl&15,mode=(cmd->cmd_pmod>>3)&7;
-        if(kind<=6 && (cmd->cmd_pmod&7)){source_colors=0;continue;}
-        if(kind>=4 && kind<=6){
-            source_colors&=(cmd->cmd_colr&0x8000)?stage_select_level_source_color(cmd->cmd_colr):stage_select_level_index_color(cmd->cmd_colr&0x7ff,scratch->normal,water);
-        }else if(kind<=2 && mode!=VDP1_CMDT_CM_CLUT_16 && mode!=VDP1_CMDT_CM_RGB_32768){
-            unsigned colors=mode==0?16:mode==2?64:mode==3?128:mode==4?256:0;
-            if(!colors){source_colors=0;continue;}
-            unsigned bank=(cmd->cmd_colr&0x7ff)&~(colors-1);
-            for(unsigned c=0;c<colors;c++)source_colors&=stage_select_level_index_color(bank+c,scratch->normal,water);
+    if(mode==LEVEL_WHITE_RETURN){
+        int water=water_raster_active(),source_colors=1;
+        for(unsigned i=0;i<64;i++){
+            source_colors&=stage_select_level_index_color(i,scratch->normal,water);
+            source_colors&=stage_select_level_index_color(128+i,scratch->normal,water);
         }
+        for(unsigned i=0;i<merged;i++){
+            const uint16_t *colors=(const uint16_t *)(saved+scratch->ranges[i].offset);
+            for(unsigned n=0;n<(scratch->ranges[i].end-scratch->ranges[i].begin)/2;n++)if(colors[n])
+                source_colors&=(colors[n]&0x8000)?stage_select_level_source_color(colors[n]):stage_select_level_index_color(colors[n]&0x7ff,scratch->normal,water);
+        }
+        for(unsigned n=0;n<count;n++){
+            const vdp1_cmdt_t *cmd=sprite_commands->cmdts+n;
+            unsigned kind=cmd->cmd_ctrl&15,mode=(cmd->cmd_pmod>>3)&7;
+            if(kind<=6 && (cmd->cmd_pmod&7)){source_colors=0;continue;}
+            if(kind>=4 && kind<=6){
+                source_colors&=(cmd->cmd_colr&0x8000)?stage_select_level_source_color(cmd->cmd_colr):stage_select_level_index_color(cmd->cmd_colr&0x7ff,scratch->normal,water);
+            }else if(kind<=2 && mode!=VDP1_CMDT_CM_CLUT_16 && mode!=VDP1_CMDT_CM_RGB_32768){
+                unsigned colors=mode==0?16:mode==2?64:mode==3?128:mode==4?256:0;
+                if(!colors){source_colors=0;continue;}
+                unsigned bank=(cmd->cmd_colr&0x7ff)&~(colors-1);
+                for(unsigned c=0;c<colors;c++)source_colors&=stage_select_level_index_color(bank+c,scratch->normal,water);
+            }
+        }
+        if(!source_colors){free(saved);free(scratch);return level_fade_unavailable(mode,qa);}
     }
-    if(!source_colors){free(saved);free(scratch);scd_stage_select_return_qa[0]=4;scd_stage_select_scene_qa[0]=13;return 0;}
     unsigned water_line=scd_water_mailbox[2];
-    scd_stage_select_scene_qa[0]=12;scd_stage_select_return_qa[0]=2;int cadence=1;
+    if(mode==LEVEL_WHITE_RETURN)scd_stage_select_scene_qa[0]=12;
+    qa[0]=2;int cadence=1;
     started=cadence_start=vblank_ticks;
     for(unsigned step=0;step<22;step++){
         /* Source presents palette, then mutates it for the NEXT VSync.
            Pictures are base, step1,...step21(all white), not step1..22. */
-        for(unsigned i=0;i<512;i++)scratch->faded[i]=stage_select_level_source_color(scratch->normal[i])?stage_select_level_white(scratch->normal[i],step):scratch->normal[i];
+        for(unsigned i=0;i<512;i++)scratch->faded[i]=(mode!=LEVEL_WHITE_RETURN || stage_select_level_source_color(scratch->normal[i]))?level_fade_color(scratch->normal[i],step,mode):scratch->normal[i];
         vdp_dma_enqueue((void *)VDP2_CRAM_ADDR(0),scratch->faded,sizeof(scratch->faded));
         back_color_defer(scratch->faded[32]);
         for(unsigned i=0;i<merged;i++){
             const uint16_t *from=(const uint16_t *)(saved+scratch->ranges[i].offset);
             volatile uint16_t *to=(volatile uint16_t *)VDP1_VRAM(scratch->ranges[i].begin);
             for(unsigned n=0;n<(scratch->ranges[i].end-scratch->ranges[i].begin)/2;n++)
-                to[n]=from[n]&0x8000?stage_select_level_white(from[n],step):from[n];
+                to[n]=from[n]&0x8000?level_fade_color(from[n],step,mode):from[n];
         }
         for(unsigned n=0;n<count;n++){
             vdp1_cmdt_t *cmd=sprite_commands->cmdts+n;unsigned kind=cmd->cmd_ctrl&15;
-            if(kind>=4 && kind<=6 && (scratch->command_colors[n]&0x8000))cmd->cmd_colr=stage_select_level_white(scratch->command_colors[n],step);
+            if(kind>=4 && kind<=6 && (scratch->command_colors[n]&0x8000))cmd->cmd_colr=level_fade_color(scratch->command_colors[n],step,mode);
         }
+        if(mode==LEVEL_DEATH_IN && !step)vdp2_tvmd_display_set();
         vdp1_sync_cmdt_list_put(sprite_commands,0);vdp1_sync_render();
         while(!vdp1_transfer_status_get().cef){}vdp1_sync();
         scd_audio_update();frames++;sync_frame();back_color_commit();
         water_raster_commit(water_line);water_raster_latch();smpc_peripheral_process();
         unsigned now=vblank_ticks;
-        scd_stage_select_return_qa[3]=step+1;scd_stage_select_return_qa[4]=now-started;
-        if(now-cadence_start!=1){cadence=0;scd_stage_select_scene_qa[0]=13;break;}
+        qa[3]=step+1;qa[4]=now-started;
+        if(mode==LEVEL_WHITE_RETURN && now-cadence_start!=1){cadence=0;scd_stage_select_scene_qa[0]=13;break;}
         cadence_start=now;
     }
     /* The new title program disables display first. Restore cached textures
        only behind a disabled display; otherwise CD reads could reveal them. */
-    vdp2_tvmd_display_clear();water_raster_enable(0);
-    /* TVMD setter changes shadow registers only. Commit the disabled display
-       BEFORE restoring live CRAM/VRAM; this wait is outside the22fade pictures. */
-    frames++;sync_frame();
+    if(mode!=LEVEL_DEATH_IN){
+        vdp2_tvmd_display_clear();
+        if(mode==LEVEL_WHITE_RETURN)water_raster_enable(0);
+        frames++;sync_frame();
+    }
     for(unsigned i=0;i<merged;i++)memcpy((void *)VDP1_VRAM(scratch->ranges[i].begin),saved+scratch->ranges[i].offset,scratch->ranges[i].end-scratch->ranges[i].begin);
     free(saved);
     for(unsigned n=0;n<count;n++)sprite_commands->cmdts[n].cmd_colr=scratch->command_colors[n];
     for(unsigned i=0;i<512;i++)MEMORY_WRITE(16,VDP2_CRAM_ADDR(0)+i*2,scratch->normal[i]);
-    scd_stage_select_return_qa[0]=cadence?3:4;
+    qa[0]=cadence?3:4;
     free(scratch);
     return cadence;
 }
 static void stage_select_scene_finish(unsigned reason){
     scd_stage_select_return_qa[5]=reason;
-    int failed=(reason==4 || reason==9) && !stage_select_level_white_return();
+    int failed=(reason==4 || reason==9) && !level_fade(LEVEL_WHITE_RETURN);
     if(failed){vdp2_tvmd_display_clear();frames++;sync_frame();}
     stage_select_single_program=0;
     scd_stage_select_scene_qa[0]=failed?13:reason;
@@ -2211,6 +2263,8 @@ int main(void) {
                stones, fading in from white (palClearFlags). */
             const scd_special_main *m=&special_game->main;
             scd_player_progress progress={m->score*10u,m->next_life*10u,m->lives};
+            /* Later-zone art reloads into the same low RAM as special_game. */
+            const unsigned earned_stones=special_game->time_stones;
             special_finished=0;special_slave_stop();special_mode=0;special_sonic_mode=0;scd_special_sonic_mailbox[1]=0;scd_special_mailbox[15]=0;
             stage_packs_load(0,PACK_OBJECT_ART);stage_packs_load(PACK_SONIC_FRAMES,PACK_SONIC_FRAMES+1);scd_audio_pause(0);
             /* IPX.asm: an attract demo, time attack or stage 8 run returns to the title. */
@@ -2227,7 +2281,7 @@ int main(void) {
                 }
                 title_begin(1);continue;
             }
-            time_stones=special_game->time_stones;scd_objects_time_stones(time_stones);
+            time_stones=earned_stones;scd_objects_time_stones(time_stones);
             scd_title_card_prepare();
             if(special_return_act==2)act3_load(good_future_flags==3 || time_stones==127?2:3);
             else{
@@ -2422,6 +2476,7 @@ int main(void) {
         scd_trace_mailbox[23]=scd_audio_status();
         profile_mark(1);
         simulation_tick=vblank_ticks;
+        int death_transition=0;
         scd_object_stats frame_objects;int frame_objects_valid=0;
         if(stage_select_single_program && act_fade==1 && special_pending && scd_act_get().phase==SCD_ACT_DONE){
             /* Results sets restart2; LevelStart specialStage returns through WHITE,
@@ -2524,6 +2579,8 @@ int main(void) {
                from timeWarpTimer 210 to the warp at 230 (src/player.c warp_save). */
             /* Metallic Madness Act 3's ending (EMIE8.C) steers Sonic through swdata. */
             {unsigned automatic;if(stage_zone==6 && stage_act==2 && scd_boss8_auto_control(&automatic))buttons=automatic;}
+            death_transition=!replay_active && scd_player_respawn_pending();
+            if(death_transition)level_fade(LEVEL_DEATH_OUT);
             scd_player_step(buttons);
             water_frame=1;
             scd_title_card_step();
@@ -2785,6 +2842,12 @@ int main(void) {
         frames++;sync_frame();
         back_color_commit();
         water_raster_latch();
+        if(death_transition){
+            level_fade(LEVEL_DEATH_IN);
+            vdp2_tvmd_display_set();
+            if(stage_zone==3)bg_slave_start();
+            world_vblank_previous=simulation_tick=vblank_ticks;
+        }
     }
 }
 void user_init(void) {

@@ -11,7 +11,7 @@ No built image is distributed for any version. Every build is made from the
 owner's own discs.
 
 "Emulator" means the Beetle Saturn gates. Only a console test on a real Saturn
-confirms a build. The last console-confirmed build is **V0.082** (2026-11-21).
+confirms a build. V0.085 received a full playthrough on a Japanese Saturn with SAROO. The tester documented the Time Stone failure and several graphics and sound defects. [Hardware report](https://github.com/t3chnaztea/sonic-cd-saturn/issues/5).
 
 Full notes for each version are in `RELEASE-NOTES-V<version>.md`, in the
 repository root or in [docs/archive/](docs/archive/). Each version heading
@@ -19,7 +19,11 @@ links to its notes.
 
 ## [Unreleased]
 
-### [V0.085](RELEASE-NOTES-V0.085.md) - 2026-12-08 (prerelease candidate)
+## [V0.086](RELEASE-NOTES-V0.086.md) - 2026-12-12 (prerelease)
+
+Restores Time Stone progress across special stages and Continue. Fixes stage artwork, sound effects and the death fade following the V0.085 SAROO playthrough. Beetle Saturn and host QA passed 218 checks, including 347 zone and special-stage test windows. The Chrome patcher produced the same BIN and CUE as the native build.
+
+## [V0.085](RELEASE-NOTES-V0.085.md) - 2026-12-08 (prerelease)
 
 Fixes the wrong sound effects in GitHub issue #4 (also #1 item 8). A full
 spin dash or peel-out charge no longer plays the special stage warp. An extra
@@ -27,7 +31,7 @@ life says "Yes" again, not "I'm outta here". The Wacky Workbench bounce
 platform and three bosses get their FM effect back. Software regression:
 218/218 checks and 347/347 matrix windows. BIN SHA-256:
 `85ce3c98266b409fd66c62056dfa6e6c30893750bf1b21c64f48cfc761219b3d`.
-Console test pending.
+A Japanese HST-3220 with SAROO reached the bad ending. [Playthrough and defects](https://github.com/t3chnaztea/sonic-cd-saturn/issues/5).
 
 ## [V0.082](RELEASE-NOTES-V0.082.md) - 2026-11-17
 

@@ -14,6 +14,7 @@
 /docs/V0.083-PLAN.md export-ignore
 /docs/V0.084-PLAN.md export-ignore
 /docs/V0.085-PLAN.md export-ignore
+/docs/V0.086-PLAN.md export-ignore
 /docs/V0.083-COVERAGE.md export-ignore
 
 # Hash-pinned runtimes must keep their exact upstream bytes on checkout.

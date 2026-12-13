@@ -234,8 +234,10 @@ int main(int argc,char **argv){
             if(frame-return_frame>3000){fprintf(stderr,"next act did not settle\n");break;}
         }
         if(phase==ENDING){
-            if(!movie_start && fmv[1]==FMV_PLAYING){movie_start=frame;movie_energy_start=audio_energy;movie_samples_start=audio_samples;}
-            if(fmv[1]==FMV_PLAYING){
+            /* Low work RAM holds stage data until the movie clears its mailbox.
+               Wait for its first published frame before sampling the counters. */
+            if(!movie_start && fmv[1]==FMV_PLAYING && fmv[5]==1 && fmv[3]==0 && fmv[12]==0){movie_start=frame;movie_energy_start=audio_energy;movie_samples_start=audio_samples;}
+            if(movie_start && fmv[1]==FMV_PLAYING){
                 if(fmv[5]>peak_shown)peak_shown=fmv[5];
                 if(fmv[12]>max_steps){if(!first_roll_frame)first_roll_frame=frame;max_steps=fmv[12];end_screen_frame=frame;}
                 if(!took_video && fmv[5]>=200 && have_video){SHOT("movie");took_video=1;}

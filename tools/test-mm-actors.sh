@@ -78,6 +78,9 @@ PATCH={
  'PROPERA8':[('actwk[ano].actno != 40','actwk[ano].actno != SCD_OBJ_R8_PROPERA'),
              ('actionwk->r_no0 += 2; /* Line 252, Address: 0x1023be0 */','actionwk->r_no0 += 2; b_open1(actionwk);'),
              ('actionwk->r_no0 += 2; /* Line 267, Address: 0x1023c94 */','actionwk->r_no0 += 2; b_opend1(actionwk);')],
+ # Retail R81A +$B790 (B +$B732, C +$B84A, D +$B992): cmpi.w #$E000
+ # advances the ball's pattern. The PC literal 57344 never equals a signed short.
+ 'OKUSIESO':[('pActwk->yspeed.w == 57344','pActwk->yspeed.w == -8192')],
  'KABUTO8':[('bodywk->actno != 36','bodywk->actno != SCD_OBJ_R8_KABUTO')],
  'KOMA8':[('sprwk->actno = 10;','sprwk->actno = SCD_OBJ_R8_SPRING8;')],
  # SW8.C:88 lifts Sonic 12 on release; retail subq #8 (R81A $20D8C6, R82A $20F498,

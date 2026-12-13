@@ -188,7 +188,7 @@ static void ww_tick(const ww_anim_program *p){
         if(p->gate==2&&!i){ /* R63C/R63D: BOSS_6.C bit 6 clears the block; bit 7 sends it elsewhere */
             unsigned b=r6_bossflag_bits();
             if(b&64){r6_bossflag_write((b&~64u)|128u);ww_st.shown[0]=15;continue;}
-            if(b&128)continue;
+            if(b&128){ww_st.shown[0]=15;continue;}
         }
         ww_st.shown[i]=(uint8_t)f;
     }

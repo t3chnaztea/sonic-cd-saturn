@@ -348,17 +348,17 @@ def main():
     for pose in [1,2,3,4]:
         frames.append(sonic_frame(pose));widths.append(64);shifts.append(0);canvases.append(64)
     # Act 2 swing: pivot, platform and chain link from the retail R12A mappings
-    # (tools/extract_mmd.py) on the platform art sheet, stage palette line 2.
+    # (tools/extract_mmd.py) on the swing's PLC art, Sonic's palette.
     swing=(OUT/'swing12A.map').read_bytes();catalog[41]=(len(frames),3)
-    art=nemesis((DATA/'Palmtree Panic/Objects/Platform/Data/Art.nem').read_bytes());at=0
+    art=(OUT/'swing12.art').read_bytes();at=0
     for _ in range(3):
         mapping=swing[at:at+1+5*swing[at]];at+=len(mapping)
-        frames.append(draw(mapping,art,marker,48));widths.append(48);shifts.append(0);canvases.append(64)
+        frames.append(draw(mapping,art,common,48));widths.append(48);shifts.append(0);canvases.append(64)
     # Results/Main.asm adds the act number to line 2's frame: Act 2 uses
     # "THROUGH Zone 2" (mapping 3) and "FUTURE IN Zone 2" (mapping 13).
     path=DATA/'_Objects/Results/Data';maps=assembly_frames(path/'Mappings.asm');art=nemesis((path/'Art.nem').read_bytes())
     catalog[210]=(len(frames),2)
-    for index,width in [(3,208),(13,224)]:
+    for index,width in [(3,216),(13,240)]:
         frames.append(draw(maps[index],art,common,width));widths.append(width);shifts.append(0);canvases.append(64)
     # Appended after every Act 1 frame so earlier frame indices stay fixed.
     # Act 2 (all eras): ledge, single-row platform, pieces 1 and pieces 2 frames from
@@ -428,7 +428,7 @@ def main():
     # Results line 2 for Act 3: "THROUGH Zone 3" (mapping 4) and "FUTURE IN Zone 3" (14).
     path=DATA/'_Objects/Results/Data';maps=assembly_frames(path/'Mappings.asm');art=nemesis((path/'Art.nem').read_bytes())
     catalog[212]=(len(frames),2)
-    for index,width in [(4,208),(14,224)]:
+    for index,width in [(4,216),(14,240)]:
         frames.append(draw(maps[index],art,common,width));widths.append(width);shifts.append(0);canvases.append(64)
     # Line 1 overrides during the Act 3 boss (PaletteTable entry 5 of R13C/R13D) and the
     # flower capsule (Palette (Flower Capsule).bin, GOAL.C genecolor), as RGB555.
@@ -483,7 +483,7 @@ def main():
         if len(colors)>16:raise ValueError('object exceeds 16-color CLUT')
         wall=catalog[54][0]<=number<catalog[22][0]
         scenery=catalog[50][0]<=number<catalog[46][0]
-        swing=catalog[211][0]<=number<catalog[211][0]+catalog[211][1] or catalog[41][0]<=number<catalog[41][0]+catalog[41][1]
+        swing=catalog[211][0]<=number<catalog[211][0]+catalog[211][1]
         act3_line1=catalog[66][0]+12<=number<catalog[66][0]+25 or catalog[21][0]<=number<catalog[21][0]+9 or catalog[31][0]+4<=number<catalog[31][0]+8 or catalog[20][0]<=number<catalog[20][0]+catalog[20][1]
         use_stage=act3_line1 or catalog[47][0]<=number<catalog[48][0] or scenery or catalog[32][0]<=number<catalog[49][0] or wall or 9<=number<18 or rings[0]<=number<rings[1] or ring_sparkle_base<=number<ring_sparkle_base+4 or 24<=number<68 or catalog[44][0]<=number<catalog[19][0]
         stage_palettes.append(2 if swing or scenery or catalog[32][0]<=number<catalog[49][0] or wall or catalog[44][0]<=number<catalog[19][0] else int(use_stage))
@@ -495,8 +495,11 @@ def main():
         # Choose the smallest row quantum whose 4bpp byte count is /32.
         import math
         rows=32//math.gcd(32,width//2)
-        top=(min(occupied)//rows)*rows if occupied else 0
-        bottom=((max(occupied)+rows)//rows)*rows if occupied else rows
+        # Only the texture length needs alignment. The first visible row may
+        # start anywhere on the source canvas.
+        height=math.ceil((max(occupied)-min(occupied)+1)/rows)*rows if occupied else rows
+        top=min(min(occupied),canvases[number]-height) if occupied else 0
+        bottom=top+height
         tops.append(top);heights.append(bottom-top)
         cropped=indices[top*width:bottom*width]
         packed.append(bytes((cropped[i]<<4)|cropped[i+1] for i in range(0,len(cropped),2))+struct.pack('>16H',*(colors+[0]*(16-len(colors)))))

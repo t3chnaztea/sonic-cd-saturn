@@ -166,6 +166,7 @@ int scd_player_checkpoint_activate(unsigned id){
     soundset(174);return 1;
 }
 static unsigned death_ticks,charge_buffer;
+int scd_player_respawn_pending(void){return actwk[0].r_no0==8 && pl_suu && death_ticks==1;}
 static int arriving;
 static unsigned arrival_adjusted;
 unsigned scd_player_arrival_adjusted(void){return arrival_adjusted;}
@@ -198,7 +199,7 @@ static void player_animate(void){
 #endif
     /* ObjSonic_GetMiniAnim/.MiniSonicRun: chibi_flag is set only by the R8
        shrink beam (BEAM.C), so other rounds always take the normal branch. */
-    int result=(chibi_flag?scd_sonic_animate_mini:scd_sonic_animate)(&state,p->mspeed.w,p->direc.b.h,p->cddat,p->actfree[2]);
+    int result=scd_sonic_animate_zone(&state,p->mspeed.w,p->direc.b.h,p->cddat,p->actfree[2],chibi_flag,current_zone);
     assert(result>=0);if(result<0)return;
     if(result){p->cddat|=4;p->sprvsize=10;p->sprhs=5;}
     p->mstno.b.h=state.animation;p->mstno.b.l=state.previous;

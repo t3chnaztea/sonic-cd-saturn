@@ -65,12 +65,12 @@ def audit(bundle,work):
         count=struct.unpack('<I',stream.read(4))[0]
         if not 0<count<=16*1024*1024:raise ValueError('Invalid header size')
         manifest=json.loads(stream.read(count));payload=stream.read()
-    if manifest.get('format')!=2 or manifest.get('version')!='V0.085':raise ValueError('Unsupported recipe')
+    if manifest.get('format')!=2 or manifest.get('version')!='V0.086':raise ValueError('Unsupported recipe')
     keys(manifest,'format version sources derivations ops target construction')
     target=manifest['target']
     keys(target,'bytes sha256 cue cue_sha256')
-    if target['bytes']!=693390768:raise ValueError('Accepted image length differs')
-    if target['sha256']!='85ce3c98266b409fd66c62056dfa6e6c30893750bf1b21c64f48cfc761219b3d' or target['cue_sha256']!='bf6671edc1bd23c5a34ffed8ee46df38a0328fef1fb3789ae5d4113e415e8b43':raise ValueError('Accepted pins differ')
+    if target['bytes']!=693745920:raise ValueError('Accepted image length differs')
+    if target['sha256']!='e5e1e97432d8254b858deee908eb7c8e15988aa5fbaf03b8ae5b2718897f1d7c' or target['cue_sha256']!='694fac26cfa04970133078e49bf9de16f9f31ce32b14d123f4faef64edfc361b':raise ValueError('Accepted pins differ')
     if hashlib.sha256(target['cue'].encode()).hexdigest()!=target['cue_sha256']:raise ValueError('CUE bytes differ')
     construction=manifest['construction']
     fields='schema programs metadata tables iso iso_layout boot_blobs data_track firmware linked_symbols elf_sha256 us_iso payload_sha256 literal_ranges'

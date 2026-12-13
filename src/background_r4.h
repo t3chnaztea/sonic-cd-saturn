@@ -31,6 +31,7 @@ int scd_r4_water(void);
 /* COL4A-D palette scripts: out[64] holds the base palette; entries the
    scripts have written are replaced. frame counts clchgctr calls (0 = none);
    a smaller frame or another id restarts the scripts. */
+void scd_r4_fountain_palette(uint16_t *out);
 void scd_r4_palette(unsigned id, unsigned frame, int camera_x, int camera_y, uint16_t *out);
 /* CRAM entries (bit n = entry n) the program's COL4 scripts can set. */
 uint64_t scd_r4_palette_entries(unsigned id);

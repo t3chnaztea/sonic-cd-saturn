@@ -15,7 +15,7 @@ route tool's own handoff check: [zone, act+1, ...]). No input is given in the
 special stage, so it times out and no stone is won; the stage after it is the
 next missing stone's (special_progress.h).
 
---stones K (QQ1A only, the route tool's --continue path): Continue from a save
+--stones K (TT1A and QQ1A, the route tool's --continue path): Continue from a save
 holding stones 1..K with curSpecStage K (tools/special_entry_save.py); the
 special stage entered must then be stage K+1 (special_game_view.inc:182,
 curSpecStage % 7 + 1).
@@ -44,13 +44,48 @@ def symbol(pattern):
     return next(r.split()[0] for r in nm.splitlines() if len(r.split()) == 3 and re.match(pattern, r.split()[2]))
 
 
+def check_win_picture(log, folder, stage, stones):
+    import struct, zlib
+    from special_retail import Retail, win_route
+    shot=(folder/'campaign-special-stage.ppm').read_bytes().split(b'\n',3)
+    assert shot[:3]==[b'P6',b'330 224',b'255']
+    for y in range(224):
+        line=shot[3][y*990:(y+1)*990]
+        assert not any(line[5*3:37*3]+line[293*3:325*3]), ('special stage border',stage,y)
+    match=re.search(r'^Stone results: vint=(\d+) crc=([a-f0-9]{8}) valid=1$',log,re.M)
+    assert match, 'Missing Saturn results picture'
+    target=int(match[1]);actual=int(match[2],16)
+    retail=Retail(stage=stage,time_stones=stones)
+    retail.boot()
+    pad=win_route(stage);results=False
+    for _ in range(16000):
+        v=retail.vint()
+        retail.core.pad=pad(v+1,results)
+        retail.core.run();retail.core.host.chunks.clear()
+        routine=struct.unpack('>H',retail.core.work_read(retail.ss['vintRoutine'],2))[0]
+        results|=routine==5
+        v=retail.vint()
+        if results and target-2<=v<=target+2 and retail.core.frame:
+            width,height,px=retail.core.frame
+            if width==320 and height==224 and zlib.crc32(px[36*640:90*640])==actual:
+                mask=retail.core.work_read(retail.main['timeStones'],1)[0]
+                assert mask==stones | (1<<(stage-1))
+                return dict(stones=mask,header_and_stones_pixels=320*54,crc32=match[2],
+                            saturn_vint=target,retail_vint=v,black_border_pixels=64*224)
+        if results and v>target+2:break
+    raise AssertionError(('Retail header and stone icons differ',stage,match[2]))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('zone', choices=sorted(WINDOWS) + ['ppz'])
-    parser.add_argument('--stones', type=int, choices=range(0, 7), help='QQ1A: Continue from a save with stones 1..K')
+    parser.add_argument('--stones', type=int, choices=range(0, 7), help='TT1A or QQ1A: Continue from a save with stones 1..K')
     parser.add_argument('--out', type=Path)
+    parser.add_argument('--win', action='store_true', help='earn the next stone with its recorded controller inputs')
     args = parser.parse_args()
-    assert args.stones is None or args.zone == 'qq', '--stones uses test_qq_route.py --continue (QQ1A)'
+    if args.win and args.stones is None:
+        parser.error('--win requires --stones')
+    assert args.stones is None or args.zone in ('tt', 'qq'), '--stones requires TT1A or QQ1A'
     if args.zone == 'ppz':
         # PPZ: tools/test-bigring-emulator.sh, the Act 1 big-ring fixture (Start+Left+C,
         # 50 rings) through Special Stage 1 won with the retail win pads into Act 2
@@ -68,10 +103,13 @@ def main():
         return
     window, cmd = WINDOWS[args.zone]
     route = ROOT / f'tests/routes/{args.zone}/special-entry-{window}.pads'
-    out = (args.out or ROOT / ('build/special-entry/' + window + ('' if args.stones is None else f'-k{args.stones}'))).resolve()
+    out = (args.out or ROOT / ('build/special-entry/' + window + ('' if args.stones is None else f'-k{args.stones}') + ('-win' if args.win else ''))).resolve()
     out.mkdir(parents=True, exist_ok=True)
     env = dict(os.environ, SCD_SPECIAL_STAGE_ADDR=symbol(r'_special_cur_stage'),
                SCD_SPECIAL_GAME=symbol(r'_scd_special_game_mailbox$'))
+    if args.win:
+        name = f'win-ss{args.stones + 1}' if args.stones else 'win'
+        env.update(SCD_SPECIAL_ROUTES=str(ROOT/'build/special-retail'), SCD_SPECIAL_ROUTE_NAMES=name)
     cmd = ['python3', *cmd]
     if args.zone == 'cc':
         # test_cc2_route.py takes stored scripts through tools/staged_routes.py.
@@ -80,15 +118,12 @@ def main():
         (staged / f'{window}.script').write_text(route.read_text())
         env['SCD_STAGED_ROUTES'] = str(staged)
         results = ROOT / 'build/cc1/controller/A/results.log'
-    elif args.zone == 'tt':
-        cmd += ['--script', str(route)]  # test_tt_route.py writes build/tt1/controller
-        results = ROOT / 'build/tt1/controller/A/results.log'
     else:
         cmd += ['--script', str(route), '--out', str(out / 'route')]
         results = out / 'route' / ('continue/' if args.stones is not None else '') / window[-1] / 'results.log'
     if args.stones is not None:
         save = out / f'save-k{args.stones}.bin'
-        subprocess.run(['python3', 'tools/special_entry_save.py', str(ZONE['qq']), '0', str(args.stones), str(save)], cwd=ROOT, check=True)
+        subprocess.run(['python3', 'tools/special_entry_save.py', str(ZONE[args.zone]), '0', str(args.stones), str(save)], cwd=ROOT, check=True)
         cmd += ['--continue', '--backup', str(save)]
     with (out / 'route.log').open('w') as log:
         tool = subprocess.run(cmd, cwd=ROOT, env=env, stdout=log, stderr=subprocess.STDOUT)
@@ -104,15 +139,35 @@ def main():
     stones = rows[entry][4]
     want_before = 0 if args.stones is None else args.stones
     assert stage_before == want_before, ('curSpecStage at entry', stage_before, want_before)
-    assert stage_after == (stage_before + 1) % 7, ('curSpecStage after the stage', stage_after)
+    expected_stones = stones | (1 << stage_before) if args.win else stones
+    next_stage = (stage_before + 1) % 7
+    while expected_stones != 127 and expected_stones & (1 << next_stage):
+        next_stage = (next_stage + 1) % 7
+    assert stage_after == next_stage, ('curSpecStage after the stage', stage_after, next_stage)
     assert stones == (0 if args.stones is None else (1 << args.stones) - 1), ('stones held', stones)
-    report = dict(passed=True, window=window, route=str(route.relative_to(ROOT)), stones=stones,
+    assert rows[back][4] == expected_stones, ('stones after stage', rows[back][4], expected_stones)
+    report = dict(passed=True, window=window, returned_stones=rows[back][4], route=str(route.relative_to(ROOT)), stones=stones,
                   special_stage=stage_before + 1, touch_frame=rows[touch][0], special_frames=[rows[entry][0], rows[exit_][0]],
                   next_act_frame=rows[back][0], route_tool=tail[0] if tail else '', hardware_tested=False,
                   disc_sha256=__import__('hashlib').sha256((ROOT/'dist/sonic-cd-saturn-prototype.bin').read_bytes()).hexdigest())
+    if args.stones is not None:
+        backup = results.parent/'backup-after.bin'
+        cold = out/'cold-continue'
+        cold_env = dict(os.environ, SCD_BACKUP_INPUT=str(backup), SCD_SAVE_OUTPUT_DIR=str(cold))
+        with (out/'cold.log').open('w') as log:
+            subprocess.run(['bash', 'tools/test-save-emulator.sh', 'continue'], cwd=ROOT,
+                           env=cold_env, stdout=log, stderr=subprocess.STDOUT, check=True)
+        mailbox = json.loads((cold/'save.json').read_text())['mailbox']
+        stage_word = ZONE[args.zone] | (1 << 8) | (expected_stones << 24)
+        assert mailbox[1:5] == [0, 1, 0, 2] and mailbox[5] == mailbox[7] == stage_word, mailbox
+        assert mailbox[6] >> 24 == next_stage and mailbox[9] == 1, mailbox
+        assert backup.read_bytes() == (cold/'backup.bin').read_bytes()
+        report.update(cold_continue=mailbox, won=args.win)
+        if args.win:
+            report['results_picture']=check_win_picture(results.read_text(),results.parent,stage_before+1,stones)
     (out / 'report.json').write_text(json.dumps(report, indent=2) + '\n')
     print(f'PASS: {window.upper()} big ring at frame {rows[touch][0]}; special stage {stage_before + 1} '
-          f'frames {rows[entry][0]}-{rows[exit_][0]} with stones {stones:#04x}; next act at frame {rows[back][0]}')
+          f'frames {rows[entry][0]}-{rows[exit_][0]}; stones {stones:#04x} -> {expected_stones:#04x}; next act at frame {rows[back][0]}')
 
 
 if __name__ == '__main__':

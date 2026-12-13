@@ -136,7 +136,7 @@ class Core:
 
 class Retail:
     """Retail boot with the special stage call; frames are stepped one at a time."""
-    def __init__(self,score=0,stage=1,flags=0,demo_id=0):
+    def __init__(self,score=0,stage=1,flags=0,demo_id=0,time_stones=0):
         """flags: specStageFlags for an IPX mode entry (bit 0 temporary, bit 1 time attack,
         bit 2 secret), 0 for the normal .SpecialStage call. demo_id: demoID as IPX.asm Demo
         leaves it (Main.asm loads Stage6Demo when it is 5)."""
@@ -148,7 +148,7 @@ class Retail:
         special_at,(stage_cmd,)=find(code,'13f9%08x00a1201313f9%08x00a1201a08b9000000a1201b70(..)6100'%(self.main['curSpecStage'],self.main['timeStones']),origin)
         assert stage_cmd==self.scmd['SCMD_SPECSTAGE']
         demo_at,_=find(code,'13fc000000a1201313fc000000a1201a08f9000000a1201b70%02x6100....4e75'%stage_cmd,origin)
-        m=self.main;inject=struct.pack('>HHI',0x13fc,stage-1,m['curSpecStage'])+struct.pack('>HHI',0x13fc,0,m['timeStones'])
+        m=self.main;inject=struct.pack('>HHI',0x13fc,stage-1,m['curSpecStage'])+struct.pack('>HHI',0x13fc,time_stones,m['timeStones'])
         inject+=struct.pack('>HHI',0x13fc,3,m['lives'])+struct.pack('>HII',0x23fc,5000,m['nextLifeScore'])+struct.pack('>HII',0x23fc,score,m['score'])
         inject+=struct.pack('>HHI',0x13fc,0,0xa1201b)+struct.pack('>HI',0x4eb9,special_at)+bytes.fromhex('60fe')
         if flags:

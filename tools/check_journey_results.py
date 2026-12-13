@@ -19,7 +19,7 @@ def main():
     hud=verify_hud(raw,final['score'],final['rings'],final['clock'],final['lives'],2,check_rings=final['rings']!=0)
     # Original MapSpr_ResultsGood: SONIC MADE A GOOD / FUTURE IN ZONE 3.
     title=sum(verify_pixels(pixels,draw(maps[index],art,colors,width),width,160,76)
-              for index,width in [(10,256),(14,224)])
+              for index,width in [(10,256),(14,240)])
     # Counter mappings also address runtime number tiles beyond static art.
     # Select source pieces whose base tile belongs to the static label art;
     # the numeric fields are independently checked below.

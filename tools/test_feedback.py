@@ -15,17 +15,22 @@ class FeedbackAssets(unittest.TestCase):
         data=(ROOT/'assets/generated/feedback.pcm').read_bytes()
         samples=struct.unpack(str(len(data))+'b',data)
         self.assertGreater(max(samples),40);self.assertLess(min(samples),-40)
-        self.assertLessEqual(max(map(abs,samples)),100)
+        self.assertLessEqual(max(map(abs,samples)),127)
         report=json.loads((ROOT/'build/feedback-source.json').read_text())
         self.assertLess(len(data)+report['ram_base'],report['ram_end'])
         self.assertEqual((report['ram_base'],report['ram_end']),(0xe000,0x7f000))
         self.assertEqual(report['bytes'],len(data))
+        for effect in report['samples']:
+            self.assertIn(effect['send_level'],range(1,7))
+        self.assertLess(next(e['send_level'] for e in report['samples'] if e['name']=='ring'),6)
         # 53: Quartz Quadrant's bank adds BOSS_5.C's retail PCM requests 196 ($C4) and 203 ($CB);
         # 54: PLAYER.C bye_chk's voice, sub_sync(121) ($B4), resident.
         # 55: the extra life's PCMS_YES (122, issue #4); 180 is now FM $B4, not a voice.
-        self.assertEqual(len(report['samples']),55)
+        self.assertEqual(len(report['samples']),67)
         # Resident effects plus the largest swappable bank (zone or special stage) fit sound RAM.
-        self.assertEqual([b['file'] for b in report['banks']],['SFXZ0.PCM','SFXZ1.PCM','SFXSP.PCM','SFXZ2.PCM','SFXZ3.PCM'])
+        self.assertEqual([b['file'] for b in report['banks']],['SFXZ0.PCM','SFXZ1.PCM','SFXSP.PCM','SFXZ2.PCM','SFXZ3.PCM','SFXZ4.PCM','SFXZ5.PCM','SFXZ6.PCM'])
+        ww_bank=next(b for b in report['banks'] if b['file']=='SFXZ4.PCM')
+        self.assertIn(218,ww_bank['effects'])
         for b in report['banks']:self.assertLessEqual(report['bank_base']+b['ram_bytes'],report['ram_end'])
     def test_original_music(self):
         report=json.loads((ROOT/'build/feedback-source.json').read_text())

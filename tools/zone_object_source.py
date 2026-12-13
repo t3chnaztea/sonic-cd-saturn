@@ -41,7 +41,7 @@ def dependencies():
 # sw4 0 = the switch brunko4 (subtype 16) spawns with userflag & 15; kuzure4 0 =
 # its falling pieces; tekkyu4 0 = its spawned parts (view subtype from the child's
 # userflag at its first run, src/objects_zone_ops.inc).
-R4_CHILDREN = {97: (0, 1, 255), 122: (255,), 117: (255, 1), 105: (0, 1), 96: (0, 1), 101: (0, 1), 99: (0,), 107: (0,), 108: (0,)}
+R4_CHILDREN = {97: (0, 1, 255), 122: (255,), 117: (255, 254, 1), 105: (0, 1), 96: (0, 1), 101: (0, 1), 99: (0,), 107: (0,), 108: (0,)}
 # Children whose userflag (their view subtype) differs from the placed parent's,
 # by parent subtype (R4/UDBLK4.C type1/6/9_init and type9_move, LRBLK4.C
 # type1/8_init; udblk4/lrblk4_act route userflag 0 and 7 to type1).
@@ -769,7 +769,7 @@ def capture(name, out, objects=None, camera_x=None, player_y=400, keep_good_futu
                     assert len(hits) == 1, (name, 'ukidai a_init', hits)
                     tile, address = struct.unpack('>H', hits[0][0])[0], struct.unpack('>I', hits[0][1])[0]
                     actor = bytes([oid])+actor[1:2]+struct.pack('>HI', tile, address)+actor[8:]
-                if count is None and len(row) > 3 and (255 in row[3:5] or row[5:6] == ('child',)) and not (actor[0] == oid and ORIGIN <= address < ORIGIN+len(program)):
+                if count is None and len(row) > 3 and (255 in row[3:5] or kind==(117 | 254<<8) or row[5:6] == ('child',)) and not (actor[0] == oid and ORIGIN <= address < ORIGIN+len(program)):
                     # A child (userflag -1) checks its parent's slot and actno and
                     # frames itself out alone. Take one the injected parent spawned.
                     for slot in range(engine['dynObjects'], engine['objectsEnd'], 64):

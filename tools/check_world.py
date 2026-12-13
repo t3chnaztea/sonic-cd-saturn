@@ -21,7 +21,19 @@ captures={}
 for name in ['enemy-anton','enemy-patabata','enemy-mosqui','enemy-tamabboh','enemy-tagataga','travel-cutscene','travel-arrival','ramp-entry','ramp-climb','ramp-exit','float-past','float-jump','platform-ride','platform-carried','platform-jump','float-future','float-present','float-present-jump','float-vanished','checkpoint-activate','checkpoint-death','checkpoint-respawn','checkpoint-restored','wall-past-solid','wall-past-break','wall-past-passed','wall-present-solid','wall-present-break','wall-present-passed','finish-present-sign','finish-present-spin','finish-present-tally','finish-present-done','finish-good-sign','finish-good-spin','finish-good-tally','finish-good-done','finish-replay']+[f'monitor-{n}-{state}' for n in range(5) for state in ['intact','granted']]+['monitor-3-expired','monitor-4-expired','monitor-shield-visible']+[f'collapse-{n}-{state}' for n in range(4) for state in ['intact','break','fallen']]+[f'tunnel-{n}-{state}' for n in range(4) for state in ['moving','exit']]+[f'disc-{n}-pose-{pose}' for n in range(3) for pose in range(6)]+[f'disc-{n}-release' for n in range(3)]+[f'door-spring-{n}-frame-{pose}' for n in range(5) for pose in range(2)]+[f'tag-scenery-{n}' for n in range(11)]+[f'projector-animal-{n}' for n in range(6)]+[f'amy-hold-{n}' for n in range(3)]:
     raw=(folder/f'{name}.ppm').read_bytes();header,data=raw.split(b'255\n',1)
     assert header==b'P6\n330 224\n' and len(data)==330*224*3
-    if name=='tag-scenery-1':
+    if name=='checkpoint-respawn':
+        # The first FromBlack update raises one channel. The original fills
+        # blue, then green, then red. Both captures show the same paused scene.
+        restored=(folder/'checkpoint-restored.ppm').read_bytes().split(b'255\n',1)[1]
+        def first_fade_pixel(rgb):
+            for channel in (2,1,0):
+                if ((rgb[channel] >> 3)*7+15)//31:
+                    return bytes(32 if i==channel else 0 for i in range(3))
+            return bytes(3)
+        palette={rgb:first_fade_pixel(rgb) for rgb in set(zip(*[iter(restored)]*3))}
+        expected=b''.join(palette[rgb] for rgb in zip(*[iter(restored)]*3))
+        assert data==expected, 'checkpoint respawn differs from first FromBlack step'
+    elif name=='tag-scenery-1':
         from terrain_pixels import verify_priority_foreground
         cameras=re.findall(r'Tag presentation: route=1 lag=(\d+) camera=(-?\d+),(-?\d+)',log);assert len(cameras)==3
         matches=set();failures=[]

@@ -179,7 +179,8 @@ static void funsui4_step(unsigned i){
     }
     /* tbl[2] (sibuki_move) is unreachable: nothing sets a fountain's routine to 4. */
     if(!o->r_no0){
-        /* The PC palette writes (lpcolorwk 55-57) belong to the zone palette. */
+        /* R41A fountain init writes three words starting at $FFFB6E. */
+        fountain_palette_pending=1;
         o->r_no0+=2;o->actflg|=4;o->sproffset=25344;o->sprpri=1;o->sprhsize=32;o->sprvsize=60;
     }
     /* sibuki_set */

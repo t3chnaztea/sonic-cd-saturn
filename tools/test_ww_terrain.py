@@ -97,9 +97,11 @@ def main():
             # the poke lands before update `frames`; replay with the flag set there
             native.scd_r6_set_bossflag(0)
             native_blocks(native, era, found+frames-1, out)
-            native.scd_r6_set_bossflag(64)
+            bossflag=64
             for f in range(frames, frames+300):
+                native.scd_r6_set_bossflag(bossflag)
                 got = [w[1] for w in native_blocks(native, era, f+found, out)]
+                bossflag=native.scd_r6_cg_change(era-48,bossflag)
                 assert got == retail[f], (p, 'boss', f)
             flag = core.work_read(BOSSFLAG-1, 2)[1]
             assert flag & 0xc0 == 0x80 and native.scd_r6_bossflag() & 0xc0 == 0x80, (p, hex(flag))

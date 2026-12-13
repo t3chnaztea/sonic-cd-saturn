@@ -1,4 +1,4 @@
-# Hardware acceptance: V0.082 candidate (software regression passed, console test reported working)
+# V0.086 hardware acceptance
 
 ## Quick reference
 
@@ -6,7 +6,19 @@ Purpose: the console test handoff. `tools/package-hardware-candidate.py` ships
 this file as `READ-ME-FIRST.md` and asserts line 1 names the Makefile
 `IP_VERSION`. Update line 1 for every hardware build.
 
-Current state (2026-11-21):
+The V0.085 tester completed the game on a Japanese HST-3220 with SAROO. V0.086 console testing is pending. [V0.085 hardware report](https://github.com/t3chnaztea/sonic-cd-saturn/issues/5)
+
+## V0.086 console checklist
+
+1. Confirm V0.086 in the audio diagnostic panel. Check the BIN against `e5e1e97432d8254b858deee908eb7c8e15988aa5fbaf03b8ae5b2718897f1d7c`. Record the SAROO folder, Saturn model, firmware and display connection.
+2. Cold-boot twice. Win special stage 5 with four stones. Check the results for five stones. Save and Continue. On a separate attempt, let the timer expire and check that the earlier stones survive. Check the side borders during play.
+3. Win the seventh stone. Check for “GOT THEM ALL!!”, seven icons and the good ending after Metallic Madness.
+4. Check the title text, good-future act numbers and stage faults pictured in issue #5. Listen to the Wacky Workbench floor, ice and electric hazard, both Metal Sonic attacks and the race door, and the Metallic Madness saws, beams and final boss. Lose one life and check both fades.
+5. Report the act and era for each difference. Include anything worse than the prior console-tested build.
+
+## Earlier hardware records
+
+State recorded on 2026-11-21:
 
 - V0.082 BIN SHA-256 `cb872d149ba3575d9929a1072bb006dd403b97e79dfdfa0a6b4782bf178a3e66`
   (tested game source `49bfd89643b2a77962964a988e87b75a46e9b7a6`).
@@ -22,7 +34,7 @@ Current state (2026-11-21):
   BINs embed the build machine's home path, so never share them.
 - V0.076 (BIN `ba1ffa33…c539`) is also packaged; its console test is open.
 - V0.075's local package is lost. Do not rebuild it without the maintainer's approval.
-- Last user-confirmed console result: V0.082, 2026-11-21. Before it: V0.065,
+- Last user-confirmed console result as of 2026-11-21: V0.082, 2026-11-21. Before it: V0.065,
   2026-09-26, "Works, no new defects" (`hardware-results/v0.065.json`).
   V0.066–V0.081 remain untested.
 

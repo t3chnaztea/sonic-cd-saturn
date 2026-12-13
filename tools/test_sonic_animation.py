@@ -67,6 +67,29 @@ class Retail:
         out=bytes(result[at] for at in [28,29,27,30,26,1])
         return (out,curled) if mini else out
 
+def check_launcher(native,programs):
+    native.scd_sonic_animate_zone.argtypes=[C.POINTER(State),C.c_int16,C.c_uint8,C.c_uint8,C.c_uint8,C.c_int,C.c_uint]
+    checks=0
+    for name in sorted(programs):
+        if not re.fullmatch(r'R6[123][ABCD]__.MMD',name):
+            continue
+        signature=disc_span('R61A__.MMD', 0x5824, 10, 'dda11f2777515f89dae3308558a29afd3db7c526cbde41fabb5914a0bfc418f7')
+        offset=programs[name].index(signature)-6
+        assert programs[name][offset:offset+2]==bytes.fromhex('43f9')
+        retail=Retail(0x200000+offset,name)
+        state=State(58,2,3,5,45,0xe0)
+        poses=set()
+        for tick in range(24):
+            flags=tick%2
+            expected=retail.step(state,3072,0,flags,1)
+            assert native.scd_sonic_animate_zone(C.byref(state),3072,0,flags,1,0,4)==0
+            assert bytes(state)==expected,(name,tick,list(bytes(state)),list(expected))
+            poses.add(state.mapping)
+            checks+=1
+        assert poses=={137,138}
+    assert checks==240
+    return checks
+
 def main():
     source=generate()
     binary=QA/'native.dylib'
@@ -105,6 +128,7 @@ def main():
     # programs, whose ObjSonic_Animate copy differs in addresses from R11A.
     native.scd_sonic_animate_mini.argtypes=native.scd_sonic_animate.argtypes
     program=disc_files((ROOT/'build/retail/sonic.iso').read_bytes())
+    launcher_checks=check_launcher(native,program)
     mini_count=0;mini_curls=0;mini_programs=[]
     for name in ['R81A__.MMD','R83C__.MMD']:
         body=program[name];hits=list(re.finditer(rb'\x43\xf9(....)\x70\x00\x10\x28\x00\x1c\xb0\x28\x00\x1d',body,re.S))
@@ -136,7 +160,7 @@ def main():
     assert mini_curls,'no mini curl exercised'
     cases.close()
     (QA/'expected-frames.bin').write_bytes(b''.join(sonic_frame(i) for i in range(198)))
-    report={'passed':True,'checks':count,'mini_checks':mini_count,'mini_curls':mini_curls,'mini_programs':mini_programs,'mapping_ids_seen':sorted(frames),'animation_ids_seen':sorted(animations),
+    report={'passed':True,'checks':count,'launcher_checks':launcher_checks,'mini_checks':mini_count,'mini_curls':mini_curls,'mini_programs':mini_programs,'mapping_ids_seen':sorted(frames),'animation_ids_seen':sorted(animations),
             'oracle':'Unmodified retail ObjSonic_Animate routine in pinned Genesis Plus GX 68000 CPU: R11A normal-sized Sonic; R81A/R83C miniature Sonic (miniSonic set)',
             'retail_program_sha256':source['retail_program_sha256'],'native_sha256':hashlib.sha256((ROOT/'src/sonic_animation.c').read_bytes()).hexdigest(),
             'core_sha256':hashlib.sha256((ROOT/'.deps/genesis-plus-gx/genesis_plus_gx_libretro.dylib').read_bytes()).hexdigest(),

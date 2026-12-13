@@ -2,21 +2,20 @@
 
 The page takes three groups of local files: the supported Japanese split-track
 BIN/CUE, the supported U.S. BIN/CUE, and the U.S. Sega CD BIOS. A Web Worker runs
-Python converters and local WebAssembly tools. Download links require the
-accepted V0.084 hashes:
+Python converters and local WebAssembly tools. The patcher enables downloads when the generated V0.086 files match these SHA-256 values.
 
-- BIN: 23787536c65952493b556e04f664ab57b3381149a2f11eab1673e912f057e52f
-- CUE: 43042998c6980ff5b5c6203ea395034d80882a2fed3786e064ee654c619e22e2
+- BIN: e5e1e97432d8254b858deee908eb7c8e15988aa5fbaf03b8ae5b2718897f1d7c
+- CUE: 694fac26cfa04970133078e49bf9de16f9f31ce32b14d123f4faef64edfc361b
 
 Implementation and verification gates are tracked in
 [IMPLEMENTATION.md](IMPLEMENTATION.md). A prepared site package requires a
 passing audit. Source files alone do not provide a recipe.scsp deployment file.
-V0.084 is a prerelease pending a console test. Publication remains gated by the release checks.
+The V0.085 hardware playthrough prompted this update. V0.086 hardware retesting is pending. [Release notes](../../RELEASE-NOTES-V0.086.md)
 
 ## Inputs and operation
 
 Use current desktop Chrome. Allow at least 4 GiB of spare memory. Mobile,
-Firefox and Safari conversion are unverified. The output is 759,063,312 bytes.
+Firefox and Safari conversion are unverified. The output BIN is 693,745,920 bytes (about 662 MiB).
 
 Select the Japanese CUE plus all 35 original BIN tracks. For the U.S. disc,
 select the CUE and all 35 BIN tracks of the Redump "Sonic CD (USA)" dump. The

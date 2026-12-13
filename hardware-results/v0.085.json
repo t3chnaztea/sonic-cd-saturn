@@ -1,0 +1,20 @@
+{
+  "version": "0.085",
+  "report_date": "2026-12-10",
+  "source": "https://github.com/t3chnaztea/sonic-cd-saturn/issues/5",
+  "disc_sha256": "85ce3c98266b409fd66c62056dfa6e6c30893750bf1b21c64f48cfc761219b3d",
+  "platform": "Japanese Sega Saturn HST-3220",
+  "hardware_tested": true,
+  "video": "NTSC 60 Hz, RGB SCART to CRT",
+  "loader": "SAROO",
+  "firmware": "SS:251206",
+  "cold_boots_to_title": 2,
+  "scope": "Full playthrough of all zones and acts, various eras and every special stage. The player reached the bad ending.",
+  "reported_defects": [
+    "Time Stone loss after special stages and Continue. The player could not earn the good ending.",
+    "Title and results overlays, special-stage borders and zone-specific sprites and tiles.",
+    "Missing or incorrect effects in Wacky Workbench, Stardust Speedway and Metallic Madness. Perceived compression of effects.",
+    "Death restart lacked a fade. The tester questioned Stardust Speedway Act 3 good-future access and reported dark dots in movies."
+  ],
+  "positive_observations": "Title and stage music played. The player reported smooth performance, responsive controls and successful movie playback."
+}

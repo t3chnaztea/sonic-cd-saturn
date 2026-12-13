@@ -815,8 +815,14 @@ int main(int argc,char **argv) {
         size_t art_at=art_text?0x100000+(strtoul(art_text,NULL,16)&0xfffff):0;
         const char *palette_text=getenv("SCD_PALETTE_FRAME");
         size_t palette_at=palette_text?0x100000+(strtoul(palette_text,NULL,16)&0xfffff):0;
-        unsigned art_case=0,art_wait=0,art_captures=0,art_start=0;
+        unsigned art_case=0,art_wait=0,art_captures=0,art_last_capture=0;
         int zone_music=getenv("SCD_ZONE_MUSIC")!=NULL;
+        uint16_t (*read_sound)(uint32_t)=NULL;
+        unsigned prior_voice[32]={0};
+        if(getenv("SCD_SCSP_TRACE") || getenv("SCD_PRESENTATION_SHOTS")){
+            read_sound=dlsym(core,"SOUND_Read16");
+            if(!read_sound)return exit2(__LINE__);
+        }
         unsigned music_pause_fad=0,music_previous_fad=0,music_loop=0;
         unsigned loop_frames=getenv("SCD_ZONE_MUSIC_LOOP_FRAMES")?strtoul(getenv("SCD_ZONE_MUSIC_LOOP_FRAMES"),NULL,10):0;
         /* Exploratory CC controller route. This only operates the pad after
@@ -846,11 +852,28 @@ int main(int argc,char **argv) {
         int route_backjump=0;
         if(route_retreat>300 || route_limit>48000 || !route_limit)return exit2(__LINE__);
         if(want>6 || want_act>2 || want_era>3 || (want_act==2 && want_era<2))return exit2(__LINE__);
+        const char *special_routes=getenv("SCD_SPECIAL_ROUTES");
+        if(special_routes){
+            if(!getenv("SCD_SPECIAL_GAME") || !getenv("SCD_SPECIAL_ROUTE_NAMES"))return exit2(__LINE__);
+            game_load_pads(special_routes);
+            if(game_route_count!=1)return exit2(__LINE__);
+        }
         int route_profile_all=act_profile && getenv("FRAME_PROFILE_ALL")!=NULL;
         int route_frame_hashes=getenv("ROUTE_FRAME_HASHES")!=NULL;
         size_t water_at=getenv("WATER_MAILBOX")?0x100000+(strtoul(getenv("WATER_MAILBOX"),NULL,16)&0xfffff):0;unsigned water_handled=0;
         for(frame=0;frame<60000;frame++){
             const uint8_t *ram=p_retro_get_memory_data(RETRO_MEMORY_SYSTEM_RAM);size_t size=p_retro_get_memory_size(RETRO_MEMORY_SYSTEM_RAM);
+            if(read_sound && phase==3){
+                for(unsigned slot=0;slot<32;slot++){
+                    unsigned reg=0x100000+slot*32,control=read_sound(reg);
+                    unsigned address=(control&0x800)?((control&15)<<16)|read_sound(reg+2):0;
+                    if(address && address!=prior_voice[slot]){
+                        printf("SCSP voice: frame=%u sample=%lu slot=%u addr=%x length=%u level=%u\n",
+                               frame,audio_samples/2,slot,address,1u+read_sound(reg+6),read_sound(reg+22)>>13);
+                    }
+                    prior_voice[slot]=address;
+                }
+            }
             /* Big ring and special stage (main.c world mailbox [140] stones, [141]
                touched<<16|special mode<<8|return act): one line per change, with
                curSpecStage when SCD_SPECIAL_STAGE_ADDR names special_cur_stage. */
@@ -864,6 +887,21 @@ int main(int argc,char **argv) {
                 if(special!=last_special || stones!=last_stones || stage!=last_stage || game!=last_game){
                     printf("CC special: %u %u %u %u %u %u %u\n",frame,special>>16,(special>>8)&255,special&255,stones,stage,game);
                     last_special=special;last_stones=stones;last_stage=stage;last_game=game;
+                }
+                if(special_routes && game){
+                    unsigned vint=ram_word(ram,game_at+4),phase=ram_word(ram,game_at+8);
+                    static unsigned result_shot,stage_shot;
+                    if(!stage_shot && phase==2 && vint>=300){
+                        screenshot("campaign-special-stage");stage_shot=1;
+                    }
+                    if(!result_shot && phase==6 && vint>=34 && last_video && last_height==224 && last_width==330){
+                        bool valid;uint32_t crc=game_crc(5,320,36,90,&valid);
+                        screenshot("campaign-special-results");result_shot=1;
+                        printf("Stone results: vint=%u crc=%08x valid=%u\n",vint,crc,valid);
+                    }
+                    unsigned index=vint+2;
+                    button_mask=game_retro_mask(game_pads[0][phase>=5][index<16000?index:15999]);
+                    p_retro_run();continue;
                 }
             }
             /* Diagnostic only (SCD_FRAME_PROFILE build): every frame-profile
@@ -919,6 +957,15 @@ int main(int argc,char **argv) {
             }
             uint32_t magic=ram && mailbox+12<=size?ram_word(ram,mailbox):0;
             button_mask=0;
+            if(phase==3 && getenv("SCD_PRESENTATION_SHOTS")){
+                static unsigned tally_start;
+                unsigned t=frame-play;
+                if(t==20 || t==48 || t==72){
+                    char label[32];snprintf(label,sizeof label,"stage-title-%u",t);screenshot(label);
+                }
+                if(!tally_start && ram_word(ram,world_mailbox+104)==5)tally_start=frame;
+                if(tally_start && frame==tally_start+12)screenshot("stage-results");
+            }
             /* Wait for title mode 2, the finished title with its menu, as the
                generic title handler does; the intro before it ignores the pad. */
             if(phase==0 && magic==0x5449544c && (ram_word(ram,mailbox+8)&255)==2 && ++seen>=60){phase=1;wait=frame;}
@@ -944,6 +991,35 @@ int main(int argc,char **argv) {
                 if(go && frame>=go && frame<go+4)button_mask=1u<<RETRO_DEVICE_ID_JOYPAD_START;
                 if(magic==0x53434432 && go && frame>go){phase=3;play=frame;}
                 if(frame>wait+3600){fprintf(stderr,"Zone %u: stuck in the level select (trace magic %08x, selection %08x, go %u)\n",want,magic,ram_word(ram,mailbox+8),go);return exit2(__LINE__);}
+            }else if(phase==3 && getenv("SCD_DEATH_FADE")){
+                static unsigned last[2],finished,forced,initial_lives;
+                size_t qa=0x100000+(strtoul(getenv("SCD_DEATH_FADE"),NULL,16)&0xfffff);
+                size_t actor=0x100000+(strtoul(getenv("QA_ACTWK"),NULL,16)&0xfffff);
+                if(qa+48>size || actor+68>size)return exit2(__LINE__);
+                if(!forced && frame-play>=240){
+                    initial_lives=(ram_word(ram,world_mailbox+88)>>8)&255;
+                    ram_put_word((uint8_t *)ram,actor+12,3000u<<16);
+                    forced=frame;
+                }
+                for(unsigned dir=0;dir<2;dir++){
+                    unsigned steps=ram_word(ram,qa+dir*24+12);
+                    unsigned elapsed=ram_word(ram,qa+dir*24+16);
+                    if(steps!=last[dir]){
+                        char label[40];snprintf(label,sizeof label,"restart-%u-%02u",dir,steps);
+                        screenshot(label);last[dir]=steps;
+                        printf("Restart fade: direction=%u steps=%u elapsed=%u frame=%u\n",dir,steps,elapsed,frame);
+                    }
+                    if(ram_word(ram,qa+dir*24)==4)return exit2(__LINE__);
+                }
+                if(ram_word(ram,qa+24)==3 && !finished)finished=frame;
+                if(finished && frame-finished==10){
+                    unsigned life=(ram_word(ram,world_mailbox+88)>>8)&255;
+                    if(last[0]!=22 || last[1]!=22 || initial_lives!=life+1 ||
+                       ram_word(ram,world_mailbox+84)!=1)return exit2(__LINE__);
+                    screenshot("restart-playing");puts("PASS: Restart consumed one life and completed both fades");
+                    p_retro_unload_game();p_retro_deinit();return 0;
+                }
+                if(frame-play>2200)return exit2(__LINE__);
             }else if(phase==3 && getenv("SCD_QQ_LIFECYCLE")){
                 /* Fixture coverage of slave ownership; not a natural route.
                    X cycles eras via load_era; Start+Right+C uses the existing
@@ -1172,6 +1248,7 @@ int main(int argc,char **argv) {
                     /* The retail fight fixture: actwk[0] is driven; all boss actors run
                        from the linked R6 overlay. Native sprite_status is 68 bytes. */
                     static unsigned full_started,full_hits,full_last_hit,full_top,full_dead,full_escape,full_capsule,full_capsule_seen,full_capsule_x,full_capsule_y,full_last_phase=~0u,full_event_at[3];
+                    static unsigned full_run_start;
                     unsigned floor=0,colino=0,bx=0,by=0,hit=0;
                     size_t boss_at=0;
                     for(unsigned s=97;s<128;s++)if(w[(actor+s*68)^1]==52){boss_at=actor+s*68;break;}
@@ -1185,6 +1262,7 @@ int main(int argc,char **argv) {
                     full_last_hit=hit;
                     if(floor==3 && !full_top)full_top=t;
                     if(routine>=12 && !full_dead)full_dead=t;
+                    if(routine==16 && !full_run_start)full_run_start=t;
                     if(routine>=18 && !full_escape)full_escape=t;
                     unsigned phase=(routine<<8)|floor;
                     if(phase!=full_last_phase){
@@ -1197,6 +1275,7 @@ int main(int argc,char **argv) {
                         size_t bottom_at=0x100000+(strtoul(getenv("SCD_WW3_BOTTOM"),NULL,16)&0xfffff);
                         uint16_t bottom;if(bottom_at+2>size)return exit2(__LINE__);memcpy(&bottom,w+bottom_at,2);
                         printf("WW3 scroll: floor=%u bottom=%u\n",level,bottom);
+                        screenshot(level==1?"ww3-middle-floor":"ww3-top-floor");
                     }
                     if(full_escape && !full_capsule_seen)for(unsigned s=1;s<97;s++)if(w[(actor+s*68)^1]==21){
                         uint16_t cx,cy;memcpy(&cx,w+actor+s*68+8,2);memcpy(&cy,w+actor+s*68+12,2);
@@ -1226,12 +1305,15 @@ int main(int argc,char **argv) {
                         else if(hittable && t%40>=36)WW_FHOLD(bx-80,by,0);
                         else WW_FHOLD(2700,y,0);
                     }else if(boss_at && routine<16)WW_FHOLD(2700,636,0);
+                    else if(routine==16 && t<full_run_start+40)WW_FHOLD(2800,636,0);
                     else if(full_capsule_seen && !full_capsule)WW_FHOLD(full_capsule_x,full_capsule_y-40,1);
                     else if(full_escape && t>=full_escape+120 && t<full_escape+500 && t%40==0)WW_FHOLD(3888,600,1);
                     else WW_FHOLD(t%2?3100:3090,636,0);
                     #undef WW_FHOLD
                     #undef WW_FPUT8
                     #undef WW_FPUT16
+                    if(full_run_start && t==full_run_start+12)screenshot("ww3-wreck-and-run");
+                    if(full_run_start && t==full_run_start+24)screenshot("ww3-running");
                     if(full_escape==t)screenshot("ww3-boss-escape");
                     if(t>8000){fprintf(stderr,"WW3 full: incomplete hits=%u top=%u dead=%u escape=%u capsule=%u phase=%u goal=%u\n",full_hits,full_top,full_dead,full_escape,full_capsule,actphase,goal);return exit2(__LINE__);}
                 }else{
@@ -1475,7 +1557,11 @@ int main(int argc,char **argv) {
                 }
                 if(art_at && !route_pad_path){
                     if(art_at+96>size){fprintf(stderr,"Zone art fixture bad mailbox\n");return exit2(__LINE__);}
-                    button_mask=0;
+                    /* Look up briefly during long artwork inspections so the
+                       normal three-minute idle exit cannot end the stage. */
+                    unsigned art_elapsed=frame-play;
+                    button_mask=art_elapsed>=6000 && art_elapsed%6000<30
+                        ? 1u<<RETRO_DEVICE_ID_JOYPAD_UP : 0;
                     if(frame>play+160){
                         unsigned generator_art=getenv("SCD_CC_GENERATOR_ART")!=NULL;
                         /* SCD_PPZ_OBJECT_ART=N: Palmtree Panic object atlas frames 0..N-1
@@ -1498,15 +1584,13 @@ int main(int argc,char **argv) {
                            rides in request bits 16-23 (src/zone_object_view.inc). */
                         if(ram_word(ram,art_at)!=0x5a415254 || !count || count>512 ||
                            ram_word(ram,art_at+8)!=want || ram_word(ram,art_at+12)!=want_act || ram_word(ram,art_at+16)!=want_era)return exit2(__LINE__);
-                        /* Four flips per frame need six updates per capture.
-                           Allow eight each plus setup; larger art packs must
-                           not exhaust the old fixed 3,000-update budget. */
-                        /* Budget from the first answered capture, not from boot:
-                           level entry time does not scale with count. The first
-                           answer keeps the old fixed 3,000-update bound. */
-                        if(!art_captures)art_start=frame;
-                        if(frame>play+3000 && !art_captures)art_start=0;
-                        if(!art_start || frame>art_start+40+count*4*8){fprintf(stderr,"Zone art fixture timeout: case=%u count=%u\n",art_case,count);return exit2(__LINE__);}
+                        /* Allow level entry to settle, then bound each request separately.
+                           The outer frame limit also bounds the full run. */
+                        if (frame > (art_captures ? art_last_capture + 120 : play + 3000)) {
+                            fprintf(stderr,"Zone art fixture timeout: case=%u count=%u frame=%u last=%u\n",
+                                    art_case,count,frame,art_last_capture);
+                            return exit2(__LINE__);
+                        }
                         if(art_case==count*4){
                             uint16_t (*read_vdp1)(uint32_t)=dlsym(core,"VDP1_Read16_DB");if(!read_vdp1)return exit2(__LINE__);
                             char path[1024];snprintf(path,sizeof(path),"%s/zone-art-vdp1.bin",output_dir);
@@ -1544,7 +1628,7 @@ int main(int argc,char **argv) {
                                 for(unsigned c=0;c<64;c++)printf(" %04x",read_vdp2(0x100000+c*2));
                                 putchar('\n');
                             }
-                            art_case++;art_captures++;art_wait=0;
+                            art_last_capture=frame;art_case++;art_captures++;art_wait=0;
                         }
                     }
                     p_retro_run();continue;

@@ -229,7 +229,9 @@ def main():
                 'movie_result_0': fmv[1] == 0x464D5644 and fmv[2] == 0,
                 'movie_request': fmv[0] == 0x464D5600 | (2 if good else 3),
                 'all_pictures_shown': fmv[5] == expected[good],
-                'staff_roll_stepped': result['roll_steps'] > 0,
+                'staff_roll_stepped': result['roll_steps'] == fmv[12] and fmv[12] > 0,
+                'movie_and_roll_visible': all(any(s['name'] == label and s['lit_per_mille'] > 0
+                                                  for s in result['shots']) for label in ('movie', 'staff-roll')),
                 'movie_audio': result['movie_audio_rms'] > 100,
                 'title_after': bool(result['record'] >> 31 & 1) and result['title_after'] >= 600,
                 'title_visible': result['title_lit_per_mille'] >= 100,

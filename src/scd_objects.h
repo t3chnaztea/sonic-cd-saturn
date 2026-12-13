@@ -106,6 +106,7 @@ typedef struct {
     uint32_t hash;
     uint16_t defeated,projectiles,broken,debris,monitors,items,collapsed,collapse_pieces,collapse_live,doors_opened,wheel_reversals,attached,tag_contacts,projector_hits,projector_explosions,holograms,animals,amy_grabs,amy_hearts;
 } scd_object_stats;
+int scd_objects_take_fountain_palette(void);
 int scd_objects_amy_palette(uint16_t *colors);
 int scd_objects_ss_palette_restored(void);
 void scd_objects_amy_idle_step(void);

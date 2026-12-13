@@ -226,7 +226,7 @@ def main():
                 env['SCD_STALL_CPU'] = '1'
             if os.environ.get('SCD_R5_EVENT_TRACE') == '1':
                 env['SCD_R5_EVENT_TRACE'] = '1'
-            for diagnostic in ('SCD_TRACE_ACTWK', 'SCD_TRACE_RANGE', 'SCD_TRACE_WORDS', 'SCD_ZONE_ACTORS', 'SCD_ZONE_ROUTE_SHOTS', 'SCD_ZONE_ROUTE_PEEK', 'SCD_ZONE_ROUTE_ART_MISS', 'SCD_SPECIAL_STAGE_ADDR', 'SCD_SPECIAL_GAME'):
+            for diagnostic in ('SCD_PRESENTATION_SHOTS', 'SCD_SCSP_TRACE', 'SCD_TRACE_ACTWK', 'SCD_TRACE_RANGE', 'SCD_TRACE_WORDS', 'SCD_ZONE_ACTORS', 'SCD_ZONE_ROUTE_SHOTS', 'SCD_ZONE_ROUTE_PEEK', 'SCD_ZONE_ROUTE_ART_MISS', 'SCD_SPECIAL_STAGE_ADDR', 'SCD_SPECIAL_GAME', 'SCD_SPECIAL_ROUTES', 'SCD_SPECIAL_ROUTE_NAMES'):
                 if diagnostic in os.environ:
                     env[diagnostic] = os.environ[diagnostic]
             if '_scd_frame_profile' in symbols:

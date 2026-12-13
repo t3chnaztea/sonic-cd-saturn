@@ -49,6 +49,7 @@ void scd_player_finish(void);
 void scd_player_stop_clock(void);
 /* Temporary title/control lock; independent of the permanent end-of-act stop. */
 void scd_player_hold_clock(int held);
+int scd_player_respawn_pending(void);
 /* Monitor item 5 sets timeStopTimer, which nothing in the retail program decrements. */
 int scd_player_time_stop(void);
 /* ObjBigRing: controls lock to Right until the act ends. */

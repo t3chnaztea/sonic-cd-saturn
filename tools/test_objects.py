@@ -52,9 +52,9 @@ class ObjectAssets(unittest.TestCase):
         def array(name):return list(map(int,re.search(name+r'\[\]=\{([^}]+)',text)[1].split(',')))
         offsets,widths,heights,tops,banks,priority=[array(n) for n in ['object_raw_offsets','object_widths','object_heights','object_tops','object_stage_palette','object_high_priority']]
         self.assertEqual(banks[286:310],[1]*17+[0]*7);self.assertEqual(priority[286:310],[0]*24)
-        # Act 2 swing (stage line 2) and results act-number frames (common palette).
+        # Act 2 swing (Sonic palette) and results act-number frames (common palette).
         # Results tiles carry the priority bit (Results/Main.asm:84 oTile $83C4).
-        self.assertEqual(banks[310:315],[2,2,2,0,0]);self.assertEqual(priority[310:315],[0,0,0,1,1])
+        self.assertEqual(banks[310:315],[0,0,0,0,0]);self.assertEqual(priority[310:315],[0,0,0,1,1])
         # Act 2 collapsing platforms (ledge, single-row, pieces 1 and 2) on stage line 2.
         self.assertEqual(banks[315:327],[2]*12);self.assertEqual(priority[315:327],[0]*12)
         # Act 2 past/future springboard on Sonic's palette line.

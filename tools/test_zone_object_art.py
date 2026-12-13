@@ -2,6 +2,7 @@
 """Compare every packed zone sprite with the independent source compositor."""
 import ctypes as C
 import hashlib
+from retail_span import disc_span
 import json
 import struct
 import subprocess
@@ -155,6 +156,34 @@ def main(rounds=(3,4,5,6,7,8)):
                         assert vram == baseline[:first] + original + baseline[last:]
                         assert all(first <= tile % 65536 < last for o in packed_here for tile in read_tiles(o))
                         continue
+                    if path.name.endswith('-seesaw-bee'):
+                        banks=plc_banks(disc[name+'__.MMD'])
+                        for obj in packed_here:
+                            dest=(obj['tile']&2047)*32
+                            own={art for plc,_,offset,art in banks if offset==dest and plc not in (16,18)}
+                            assert len(own)==1
+                            expected=own.pop()
+                            for t in read_tiles(obj):
+                                assert vram[t:t+32]==expected[t-dest:t-dest+32]
+                            if obj['kind']==422:
+                                assert obj['tile']==0x43a0 and obj['frame_ids']==[5,6,7]
+                        continue
+                    if rnd==7 and path.name.endswith('-boss-ending'):
+                        banks=[b for b in plc_banks(disc[name+'__.MMD']) if b[0]==4]
+                        assert len(banks)==1
+                        _,_,dest,original=banks[0]
+                        assert len(original)==181*32 and vram[dest:dest+len(original)]==original
+                        assert {o['kind'] for o in packed_here}=={136,137}
+                        assert all(read_tiles(o)==set(range(dest,dest+len(original),32)) for o in packed_here)
+                        continue
+                    if rnd==6 and path.name.endswith('-boss-ending'):
+                        expected=bytearray((path.parent/(name+'-boss')/'vram.bin').read_bytes())
+                        for plc, _, dest, art_bytes in plc_banks(disc[name+'__.MMD']):
+                            if plc==20:expected[dest:dest+len(art_bytes)]=art_bytes
+                        assert expected==vram
+                        assert [(o['kind'],o['tile'],o['frame_ids']) for o in packed_here]==[
+                            (254,0x300,[0,11,12,13,14,15,16]),(255,0x2393,[1])]
+                        continue
                     if path.name.endswith('-boss-entry'):
                         # PLC 19 later fills $300-$32f. During entry those
                         # unwritten tiles remain zero; live C/D frame 145
@@ -209,7 +238,7 @@ def main(rounds=(3,4,5,6,7,8)):
                 if rnd==3 and act<3:expected_count+=8  # PLAYSUB flowers (tools/ss_flower_source.py)
                 if name=='R31A':expected_count+=45
                 if name in ('R33C','R33D'):expected_count+=4+1+3  # SIKAKE33 kaitenban, light, stopper
-                if name in ('R33C','R33D'):expected_count+=36+8+2+4  # BOSS_3.C/GATE.C parts (split_cc_boss), capsule flowers, bumper break, points
+                if name in ('R33C','R33D'):expected_count+=36+8+2+6  # BOSS_3.C/GATE.C parts (split_cc_boss), capsule flowers, bumper break, points
                 assert count==expected_count,(name,count,expected_count)
                 for f in range(count):
                     row = records_at+f*48
@@ -242,6 +271,12 @@ def main(rounds=(3,4,5,6,7,8)):
                     indices=[n for b in bitmap for n in (b>>4,b&15)]
                     actual=struct.pack('>'+str(len(indices))+'H',*[refs[n]+1 if n else 0 for n in indices])
                     assert actual==expected,(name,kind,frame,'source pixels')
+                    if rnd==4 and kind&255==112:
+                        # Retail initializes tile $340, compares pose with 1,
+                        # then adds $4000 to the child platform tile word.
+                        init=disc_span('R41A__.MMD', 0xd008, 20, '6f6bac7472ea9dba7f799cd53ae8a82f3ff500816d842cfafcb898dff14d7d4b')
+                        assert disc[name+'__.MMD'].count(init)==1
+                        assert bank==(2 if frame==1 else 0)
                     if mapping[0]:
                         # Some entry mapping pieces point to $300 tiles before
                         # PLC 19 writes them. Their blank retail pose is valid.

@@ -66,14 +66,18 @@ def main():
     parser.add_argument('--no-retail', action='store_true', help='skip the retail parity comparison')
     parser.add_argument('--continue', dest='cont', action='store_true',
                         help='Act 1: start from the earned CC3 -> Tidal Tempest save through Continue')
+    parser.add_argument("--backup", type=Path, help="initial backup RAM for a Continue replay")
+    parser.add_argument("--out", type=Path, help="isolated route output directory")
     args = parser.parse_args()
+    if args.backup and not args.cont:
+        parser.error("--backup requires --continue")
     act = args.act - 1
     eras = args.era or (list('CD') if act == 2 else list('ABCD'))
     assert act < 2 or all(e in 'CD' for e in eras), 'Act 3 exists only as the two Futures'
     if args.cont:
         eras = args.era or (['D'] if act == 2 else ['A'])
         assert eras == (['D'] if act == 2 else ['A']), 'a Continue chain plays Acts 1-2 in the Present and Act 3 in the Bad Future'
-    base = ROOT / f'build/tt{args.act}/controller' / ('continue' if args.cont else '')
+    base = (args.out or ROOT / f'build/tt{args.act}/controller').resolve() / ('continue' if args.cont else '')
     base.mkdir(parents=True, exist_ok=True)
     host = base / 'tt_route_search'
     original = [f'build/probe-source/{n}.c' for n in ORIGINAL]
@@ -150,7 +154,7 @@ def main():
                 if k in os.environ:
                     env[k] = os.environ[k]
             # Special-stage entry evidence (tools/emulator_test.c 'CC special' rows).
-            for diagnostic in ('SCD_SPECIAL_STAGE_ADDR', 'SCD_SPECIAL_GAME'):
+            for diagnostic in ('SCD_PRESENTATION_SHOTS', 'SCD_SCSP_TRACE', 'SCD_SPECIAL_STAGE_ADDR', 'SCD_SPECIAL_GAME', 'SCD_SPECIAL_ROUTES', 'SCD_SPECIAL_ROUTE_NAMES'):
                 if diagnostic in os.environ:
                     env[diagnostic] = os.environ[diagnostic]
             env.update(SCD_ZONE='2', SCD_ZONE_ACT=str(act), SCD_ZONE_ERA=str('ABCD'.index(era)),
@@ -162,7 +166,7 @@ def main():
             if args.cont:
                 # Act 1: the earned Good Future CC3 run's save (Tidal Tempest Act 1,
                 # Present); Acts 2 and 3: the previous act's continue run.
-                backup = (ROOT/'build/cc3/controller/continue/C/backup-after.bin' if act == 0 else
+                backup = args.backup.resolve() if args.backup else (ROOT/'build/cc3/controller/continue/C/backup-after.bin' if act == 0 else
                           ROOT/f'build/tt{args.act-1}/controller/continue/A/backup-after.bin')
                 assert backup.exists(), 'earned CC3 -> Tidal Tempest save (tools/test_cc3_route.py --continue)'
                 report.update(entry_backup=str(backup.relative_to(ROOT)), entry_backup_sha256=sha(backup))

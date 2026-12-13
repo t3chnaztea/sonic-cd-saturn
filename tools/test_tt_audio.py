@@ -112,12 +112,33 @@ def retail_drowning():
 def effects():
     report = json.loads((ROOT / 'build/feedback-source.json').read_text())
     samples = report['samples']
-    assert any(b['file'] == 'SFXZ2.PCM' for b in report['banks'])
+    expected_bank = [bank['file'] for bank in report['banks']].index('SFXZ2.PCM')
     resolved = {}
     for bank in ('SFX.PCM', 'SFXZ2.PCM'):  # bank first in src/audio.c; later wins here
         resolved.update({s['id']: s['name'] for s in samples if bank in s['banks']})
     audio = src('src/audio.c')
-    assert 'zone==2?3' in audio, 'src/audio.c must load SFXZ2 (bank 3) for Tidal Tempest'
+    start = audio.index('void scd_audio_stage(')
+    stage = audio[start:audio.index('\n}', start) + 2]
+    probe = '''
+static int selected = -1;
+static unsigned music_zone;
+static void scd_audio_bank(int bank) { selected = bank; }
+static void scd_audio_era(unsigned era) { (void)era; }
+''' + stage + '''
+int main(void) {
+    for (unsigned era = 0; era < 4; ++era) {
+        selected = -1;
+        scd_audio_stage(2, era);
+        if (selected != EXPECTED_BANK) return 1;
+    }
+    return 0;
+}
+'''
+    TMP.mkdir(parents=True, exist_ok=True)
+    binary = TMP / 'stage-bank-test'
+    subprocess.run(['cc', '-x', 'c', f'-DEXPECTED_BANK={expected_bank}', '-', '-o', binary],
+                   input=probe, text=True, check=True)
+    subprocess.run([binary], check=True)
     failures, unported, gaps = [], [], set()
     # src/water.c holds the air/breath logic PLAYSUB4.C and AWA.C share.
     tt = ''.join(src(str(p.relative_to(ROOT))) for p in sorted((ROOT/'src').glob('objects_tt_*.inc'))+[ROOT/'src/water.c'] if p.exists())

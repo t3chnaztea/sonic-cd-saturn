@@ -235,6 +235,8 @@ static int special_game_begin(unsigned score,unsigned next_life,unsigned lives,u
     special_game_patterns(0);
     /* Floor: plane A low priority (register 0); objects: high priority (register 1). */
     vdp2_sprite_priority_set(0,2);
+    /* The border uses priority 1, above high-priority background cells. */
+    MEMORY_WRITE(16,VDP2_CRAM_MODE_0_OFFSET(0,0,69),0x8000);
     volatile uint16_t *clut=(volatile uint16_t *)VDP1_VRAM(0xb000);
     for(unsigned i=0;i<16;i++){clut[i]=i?16+i:0;clut[16+i]=i?0x4000|i:0;}
     for(unsigned line=0;line<4;line++)for(unsigned i=0;i<16;i++)clut[32+line*16+i]=i?0x4000|(line*16+i):0;
@@ -393,7 +395,7 @@ static void special_game_present(void){
         for(unsigned side=0;side<2;side++){
             vdp1_cmdt_t *cmd=cmds+count++;memset(cmd,0,sizeof(*cmd));vdp1_cmdt_polygon_set(cmd);
             const vdp1_cmdt_draw_mode_t mode={.color_mode=VDP1_CMDT_CM_RGB_32768,.end_code_disable=true};
-            vdp1_cmdt_draw_mode_set(cmd,mode);cmd->cmd_colr=0x8000;
+            vdp1_cmdt_draw_mode_set(cmd,mode);cmd->cmd_colr=0x4045;
             cmd->cmd_xa=cmd->cmd_xd=side?288:0;cmd->cmd_xb=cmd->cmd_xc=side?319:31;cmd->cmd_ya=cmd->cmd_yb=0;cmd->cmd_yc=cmd->cmd_yd=223;
         }
     }
