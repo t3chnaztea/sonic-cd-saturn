@@ -16,7 +16,21 @@ const SonicPatch = (() => {
   // plus a 280-sample read offset) and append 1,120 zero bytes. The pinned
   // size and SHA-256 checks still decide whether the result is accepted.
   const US_CUE = "FILE \"sonic.bin\" BINARY\n  TRACK 01 MODE1/2352\n    INDEX 01 00:00:00\n  TRACK 02 AUDIO\n    PREGAP 00:02:00\n    INDEX 01 13:10:11\n  TRACK 03 AUDIO\n    INDEX 00 13:14:25\n    INDEX 01 13:16:25\n  TRACK 04 AUDIO\n    INDEX 00 15:05:39\n    INDEX 01 15:07:39\n  TRACK 05 AUDIO\n    INDEX 00 16:27:42\n    INDEX 01 16:29:42\n  TRACK 06 AUDIO\n    INDEX 00 17:53:52\n    INDEX 01 17:55:52\n  TRACK 07 AUDIO\n    INDEX 00 19:34:57\n    INDEX 01 19:36:57\n  TRACK 08 AUDIO\n    INDEX 00 20:55:62\n    INDEX 01 20:57:62\n  TRACK 09 AUDIO\n    INDEX 00 22:18:63\n    INDEX 01 22:20:63\n  TRACK 10 AUDIO\n    INDEX 00 24:15:00\n    INDEX 01 24:17:00\n  TRACK 11 AUDIO\n    INDEX 00 25:36:02\n    INDEX 01 25:38:02\n  TRACK 12 AUDIO\n    INDEX 00 26:55:06\n    INDEX 01 26:57:06\n  TRACK 13 AUDIO\n    INDEX 00 28:39:10\n    INDEX 01 28:41:10\n  TRACK 14 AUDIO\n    INDEX 00 29:58:43\n    INDEX 01 30:00:43\n  TRACK 15 AUDIO\n    INDEX 00 31:04:55\n    INDEX 01 31:06:55\n  TRACK 16 AUDIO\n    INDEX 00 32:37:58\n    INDEX 01 32:39:58\n  TRACK 17 AUDIO\n    INDEX 00 33:40:68\n    INDEX 01 33:42:68\n  TRACK 18 AUDIO\n    INDEX 00 35:01:74\n    INDEX 01 35:03:74\n  TRACK 19 AUDIO\n    INDEX 00 36:58:09\n    INDEX 01 37:00:09\n  TRACK 20 AUDIO\n    INDEX 00 38:12:19\n    INDEX 01 38:14:19\n  TRACK 21 AUDIO\n    INDEX 00 39:20:25\n    INDEX 01 39:22:25\n  TRACK 22 AUDIO\n    INDEX 00 40:46:32\n    INDEX 01 40:48:32\n  TRACK 23 AUDIO\n    INDEX 00 41:53:39\n    INDEX 01 41:55:39\n  TRACK 24 AUDIO\n    INDEX 00 43:07:45\n    INDEX 01 43:09:45\n  TRACK 25 AUDIO\n    INDEX 00 44:28:49\n    INDEX 01 44:30:49\n  TRACK 26 AUDIO\n    INDEX 00 45:53:50\n    INDEX 01 45:55:50\n  TRACK 27 AUDIO\n    INDEX 00 46:24:51\n    INDEX 01 46:26:51\n  TRACK 28 AUDIO\n    INDEX 00 46:55:52\n    INDEX 01 46:57:52\n  TRACK 29 AUDIO\n    INDEX 00 47:06:12\n    INDEX 01 47:08:12\n  TRACK 30 AUDIO\n    INDEX 00 47:30:13\n    INDEX 01 47:32:13\n  TRACK 31 AUDIO\n    INDEX 00 47:53:51\n    INDEX 01 47:55:51\n  TRACK 32 AUDIO\n    INDEX 00 48:06:52\n    INDEX 01 48:08:52\n  TRACK 33 AUDIO\n    INDEX 00 50:09:62\n    INDEX 01 50:11:62\n  TRACK 34 AUDIO\n    INDEX 00 52:14:71\n    INDEX 01 52:16:71\n  TRACK 35 AUDIO\n    INDEX 00 53:47:73\n    INDEX 01 53:49:73\n";
-  const US_HELP = 'Use the Redump "Sonic CD (USA)" dump: its CUE and all 35 BIN tracks.';
+  const US_HELP = 'Use the Redump "Sonic CD (USA)" dump, disc 29188: its CUE and all 35 BIN tracks.';
+  // Redump "Sonic CD (USA)" (http://redump.org/disc/29188/) is the pressing the
+  // pinned sonic.bin comes from. The RE125 pressings (24557, and 29653 "Alt", red
+  // CD) differ only in track 13. These numbers only explain a failure; the pinned
+  // sonic.bin size and SHA-256 still decide what is accepted. joinedSha256 ties
+  // them to the real recipe, so synthetic recipes skip them.
+  const US_REDUMP = {
+    joinedSha256: '13f42a64e45231276a45fa7b4a094802ddbb7e60bd6af2ffcb90b92638fb3248',
+    redump: {url: 'http://redump.org/disc/29188/', title: 'Sonic CD (USA)'},
+    track1: {label: 'Track 01', bytes: 139381872, crc32: 'a6184e05', md5: 'ed96420538f989e94480f810d5f90685', sha1: '3c316af52cc9ee8c30976a1cdb66339545dda3bd'},
+    totalBytes: 601702752,
+    track13: {crc32: 'c41a848e', sha1: '21dcc020dae2a0d650eed76540b54897d34ee889'},
+    pressings: [{crc32: '282d4f23', label: 'the RE125 pressing of Sonic CD (USA), Redump disc 24557'},
+      {crc32: '8e9aaeaf', label: 'the RE125 Alt pressing of Sonic CD (USA) (red CD), Redump disc 29653'}],
+  };
   function splitUS(files) {
     const us = files.filter(f => f && f.file && f.role === 'us');
     if (us.some(f => f.file.name.toLowerCase() === 'sonic.bin')) return files;
@@ -32,7 +46,7 @@ const SonicPatch = (() => {
     if (gone.length) raise(missingTracks('the U.S. disc', gone, US_HELP), `Missing U.S. BIN track ${gone[0]}. ${US_HELP}`);
     const audio = new Blob(tracks.slice(2)).slice(353920);
     const bin = new File([tracks[1], audio, new Uint8Array(1120)], 'sonic.bin');
-    bin.joined = true;
+    bin.joined = true; bin.tracks = tracks;
     const cue = new File([US_CUE], 'sonic.cue', {type: 'text/plain'});
     return files.filter(f => !(f && f.file && f.role === 'us')).concat([{role: 'us', file: bin}, {role: 'us', file: cue}]);
   }
@@ -70,10 +84,10 @@ const SonicPatch = (() => {
     return own('MISSING_FILES', `${numbers.length} ${numbers.length === 1 ? 'track is' : 'tracks are'} missing from ${where}.`, `Missing track${numbers.length === 1 ? '' : 's'}: ${list}.`, help);
   }
   // Configure the catalog for one input slot and run check().
-  function checkAs(role, expected, input) {
+  function checkAs(role, expected, input, extra) {
     if (!PE) return null;
     const r = RELEASE || {};
-    PE.configure({
+    PE.configure(Object.assign({
       project: 'sonic-cd-saturn-patcher', version: r.version || '0', repo: 't3chnaztea/sonic-cd-saturn',
       troubleshootingUrl: TROUBLESHOOTING, redump: null,
       release: disc(role)[0],
@@ -81,7 +95,7 @@ const SonicPatch = (() => {
       patched: r.binSha256 ? [{label: `${r.version} output BIN`, bytes: r.binBytes, sha256: r.binSha256}, {label: `${r.version} output CUE`, sha256: r.cueSha256}] : [],
       known: KNOWN[role] || [], headerIds: REGION[role] ? [REGION[role]] : [],
       extensions: role === 'bios' ? [] : ['bin', 'cue'],
-    });
+    }, extra || {}));
     return PE.check(Object.assign({headerId: ''}, input));
   }
   const ascii = (b, off, len) => { let s = ''; for (let i = 0; i < len && off + i < b.length; i++) s += String.fromCharCode(b[off + i]); return s; };
@@ -94,6 +108,38 @@ const SonicPatch = (() => {
   const headOf = async file => new Uint8Array(await file.slice(0, 65536).arrayBuffer());
   const ext = n => (/\.([a-z0-9]+)$/i.exec(n) || [])[1]?.toLowerCase() || '';
   const TRACK = /\(Track (\d+)\)\.bin$/i;
+  let CRC_TABLE;
+  async function crc32(blob) {
+    if (!CRC_TABLE) { CRC_TABLE = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; CRC_TABLE[n] = c >>> 0; } }
+    let c = 0xffffffff;
+    for (let at = 0; at < blob.size; at += 1 << 22) {
+      const b = new Uint8Array(await blob.slice(at, at + (1 << 22)).arrayBuffer());
+      for (let i = 0; i < b.length; i++) c = CRC_TABLE[(c ^ b[i]) & 0xff] ^ (c >>> 8);
+    }
+    return ((c ^ 0xffffffff) >>> 0).toString(16).padStart(8, '0');
+  }
+  const redumpActive = data => data.sources.some(x => x.role === 'us' && x.name === 'sonic.bin' && x.sha256 === US_REDUMP.joinedSha256);
+  const usRedumpConfig = () => ({redump: US_REDUMP.redump, release: 'Sonic CD (USA)',
+    accepted: [US_REDUMP.track1, {label: 'all 35 BIN tracks', bytes: US_REDUMP.totalBytes}]});
+  // The joined U.S. BIN failed its size or SHA-256. Explain it per Redump track.
+  async function usTracksProblem(tracks, kind) {
+    const t = tracks.slice(1), total = t.reduce((n, f) => n + f.size, 0), cfg = usRedumpConfig();
+    if (t[0].size !== US_REDUMP.track1.bytes) return checkAs('us', null, {name: t[0].name, size: t[0].size, head: await headOf(t[0])}, Object.assign(cfg, {accepted: [US_REDUMP.track1]}));
+    if (total !== US_REDUMP.totalBytes) return checkAs('us', null, {name: 'U.S. tracks', size: total, head: await headOf(t[0])}, Object.assign(cfg, {accepted: [{label: 'all 35 BIN tracks', bytes: US_REDUMP.totalBytes}]}));
+    if (kind !== 'checksum') return null;
+    const crc13 = await crc32(tracks[13]);
+    const pressing = US_REDUMP.pressings.find(x => x.crc32 === crc13);
+    if (pressing) return checkAs('us', null, {name: tracks[13].name, size: tracks[13].size, head: await headOf(tracks[13]), headerId: 'redump-' + crc13},
+      Object.assign(cfg, {known: [{label: pressing.label, headerId: 'redump-' + crc13}], headerIds: []}));
+    const sha1 = hex(await crypto.subtle.digest('SHA-1', await t[0].arrayBuffer()));
+    if (sha1 !== US_REDUMP.track1.sha1) return checkAs('us', null, {name: t[0].name, size: t[0].size, head: await headOf(t[0]), sha1}, Object.assign(cfg, {accepted: [US_REDUMP.track1]}));
+    if (crc13 !== US_REDUMP.track13.crc32) {
+      const problem = checkAs('us', null, {name: 'U.S. tracks', size: total, head: await headOf(t[0]), sha1: crc13}, cfg);
+      problem.detail = `Your track 13 has CRC32 ${crc13}. All 35 tracks have the right sizes, so this is likely the RE125 pressing (Redump disc 24557 or 29653), which differs in track 13. The patcher needs the disc 29188 pressing, track 13 CRC32 ${US_REDUMP.track13.crc32}. ` + problem.detail.slice(problem.detail.indexOf('It needs'));
+      return problem;
+    }
+    return null;
+  }
   // Runs before splitUS and the per-file hash checks. Reads 64 KiB per file and
   // hashes only CUE sheets and full-size Saturn images.
   async function diagnose(data, selected, release) {
@@ -124,6 +170,10 @@ const SonicPatch = (() => {
         const region = segaRegion(head);
         const hid = region && !region.includes(REGION[r]) ? region[0] : named && named[1] !== REGION[r] ? named[1] : '';
         if (hid) { const wrong = checkAs(r, null, Object.assign(input, {headerId: hid})); if (wrong) raise(wrong); }
+      }
+      if (r === 'us' && redumpActive(data) && /\(Track 0?1\)\.bin$/i.test(file.name) && file.size !== US_REDUMP.track1.bytes) {
+        const t1 = checkAs('us', null, input, Object.assign(usRedumpConfig(), {accepted: [US_REDUMP.track1]}));
+        if (t1) raise(t1);
       }
       byRole[r].push(file);
     }
@@ -288,10 +338,11 @@ const SonicPatch = (() => {
       const where = `${expected.name} from ${disc(expected.role)[0]}`;
       const pinned = {label: file && file.joined ? `${expected.name} (your 35 U.S. tracks, joined)` : expected.name, name: expected.name, bytes: expected.bytes, sha256: expected.sha256};
       if (!file) raise(own('MISSING_FILES', `${expected.name} is missing.`, `${ROLE_NAME[expected.role] || 'The disc'} needs it.`, disc(expected.role)[1]), `Missing original file from ${disc(expected.role)[0]}: ${expected.name}. ${disc(expected.role)[1]}`);
-      if (file.size !== expected.bytes) raise(checkAs(expected.role, pinned, {name: file.name, size: file.size, head: await headOf(file)}) || own('TOO_SMALL', 'Wrong size.', where, disc(expected.role)[1]), `Wrong size: ${where}. ${disc(expected.role)[1]}`);
+      const tracksOf = kind => file.joined && redumpActive(data) ? usTracksProblem(file.tracks, kind) : null;
+      if (file.size !== expected.bytes) raise((await tracksOf('size')) || checkAs(expected.role, pinned, {name: file.name, size: file.size, head: await headOf(file)}) || own('TOO_SMALL', 'Wrong size.', where, disc(expected.role)[1]), `Wrong size: ${where}. ${disc(expected.role)[1]}`);
       progress(`Verifying original file ${i + 1} of ${data.sources.length}.`, 5 + 55 * i / data.sources.length);
       const actual = await sha256(file);
-      if (actual !== expected.sha256) raise(checkAs(expected.role, pinned, {name: file.name, size: file.size, head: await headOf(file), sha256: actual}) || own('CHECKSUM_MISMATCH', 'Right size, wrong checksum.', where, disc(expected.role)[1]), `Checksum failed: ${where}. ${disc(expected.role)[1]} No output was prepared.`);
+      if (actual !== expected.sha256) raise((await tracksOf('checksum')) || checkAs(expected.role, pinned, {name: file.name, size: file.size, head: await headOf(file), sha256: actual}) || own('CHECKSUM_MISMATCH', 'Right size, wrong checksum.', where, disc(expected.role)[1]), `Checksum failed: ${where}. ${disc(expected.role)[1]} No output was prepared.`);
       sources.push(file);
     }
     const derived = new Map();
@@ -325,6 +376,6 @@ const SonicPatch = (() => {
     progress('Verified. Save both game files in the same SAROO folder.', 100);
     return {bin, cue: new Blob([data.target.cue], {type: 'text/plain'}), receipt};
   }
-  return {inspect, apply, sha256, splitUS, diagnose, describe};
+  return {inspect, apply, sha256, splitUS, diagnose, describe, crc32, US_REDUMP};
 })();
 if (typeof module !== 'undefined') module.exports = SonicPatch;

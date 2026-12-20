@@ -18,7 +18,9 @@ Use current desktop Chrome. Allow at least 4 GiB of spare memory. Mobile,
 Firefox and Safari conversion are unverified. The output BIN is 693,745,920 bytes (about 662 MiB).
 
 Select the Japanese CUE plus all 35 original BIN tracks. For the U.S. disc,
-select the CUE and all 35 BIN tracks of the Redump "Sonic CD (USA)" dump. The
+select the CUE and all 35 BIN tracks of the Redump "Sonic CD (USA)" dump,
+disc 29188 (http://redump.org/disc/29188/). The RE125 pressings (discs 24557
+and 29653) differ in track 13 and fail. The
 page joins those tracks into the pinned single-BIN layout (sonic.bin and
 sonic.cue) before any check: it keeps track 1, drops the first 353,920 audio
 bytes (the track 2 pregap plus a 280-sample read offset) and appends 1,120 zero

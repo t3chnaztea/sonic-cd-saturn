@@ -120,6 +120,26 @@ async function main() {
   await expectCode('Japanese tracks in the U.S. slot (names)', [...jpSet(), ...Array.from({length: 35}, (_, i) => f('us', JP(i + 1), usTracks[i + 1])), f('bios', 'b', bios)], 'WRONG_REGION', /This is the Japanese disc/);
   await expectCode('European disc in the U.S. slot (header)', swap(good(), 'us', US(1), f('us', US(1), segaTrack1('E', 2352))), 'WRONG_REGION', /European/);
 
+  // Redump "Sonic CD (USA)" disc 29188 pins. The real pins are hundreds of MB, so
+  // the test points US_REDUMP at the synthetic tracks; the code path is the same.
+  const R = engine.US_REDUMP, sha1 = b => createHash('sha1').update(b).digest('hex');
+  assert.equal(R.redump.url, 'http://redump.org/disc/29188/');
+  assert.equal(R.track1.bytes, 139381872); assert.equal(R.totalBytes, 601702752); assert.equal(R.track13.crc32, 'c41a848e');
+  assert.equal(await engine.crc32(new Blob(['123456789'])), 'cbf43926');
+  const re125 = Buffer.from([0xa5]), alt = Buffer.from([0x5a]), odd = Buffer.from([0x77]);
+  Object.assign(R, {joinedSha256: sha(usBin), totalBytes: usTracks.slice(1).reduce((n, b) => n + b.length, 0),
+    track1: {...R.track1, bytes: usTracks[1].length, sha1: sha1(usTracks[1]), md5: undefined, crc32: undefined},
+    track13: {crc32: await engine.crc32(new Blob([usTracks[13]]))},
+    pressings: [{...R.pressings[0], crc32: await engine.crc32(new Blob([re125]))}, {...R.pressings[1], crc32: await engine.crc32(new Blob([alt]))}]});
+  await engine.apply(bundle(), good(), release);
+  await expectCode('RE125 pressing (24557)', swap(good(), 'us', US(13), f('us', US(13), re125)), 'WRONG_REGION', /RE125 pressing of Sonic CD \(USA\), Redump disc 24557.*redump\.org\/disc\/29188/, /Checksum failed: sonic\.bin/);
+  await expectCode('RE125 Alt pressing (29653)', swap(good(), 'us', US(13), f('us', US(13), alt)), 'WRONG_REGION', /RE125 Alt pressing.*29653/);
+  await expectCode('unknown track 13', swap(good(), 'us', US(13), f('us', US(13), odd)), 'CHECKSUM_MISMATCH', /likely the RE125 pressing \(Redump disc 24557 or 29653\).*track 13.*redump\.org\/disc\/29188/);
+  const t1 = Buffer.from(usTracks[1]); t1[2000] ^= 1;
+  await expectCode('U.S. track 1 wrong checksum', swap(good(), 'us', US(1), f('us', US(1), t1)), 'CHECKSUM_MISMATCH', new RegExp('Track 01: 2,352 bytes, SHA-1 ' + R.track1.sha1));
+  await expectCode('U.S. track 1 wrong size', swap(good(), 'us', US(1), f('us', US(1), Buffer.concat([usTracks[1], Buffer.alloc(16)]))), 'TOO_LARGE', /Redump entry for Sonic CD \(USA\) \(http:\/\/redump\.org\/disc\/29188\/\)/);
+  await expectCode('U.S. track 2 short', swap(good(), 'us', US(2), f('us', US(2), usTracks[2].subarray(0, usTracks[2].length - 4))), 'TOO_SMALL', /all 35 BIN tracks/, /Wrong size: sonic\.bin/);
+
   // Memory, runtime, network and unexpected errors (what worker.js posts).
   class Huge extends File { arrayBuffer() { return Promise.reject(new RangeError('Array buffer allocation failed')); } }
   let oom; try { await engine.apply(bundle(), swap(good(), 'jp', JP(2), {role: 'jp', file: new Huge([jpTracks[2]], JP(2))}), release); } catch (e) { oom = engine.describe(e, {}).error; }

@@ -105,7 +105,7 @@ The Easy Patcher names the problem and the fix when it stops. Each error links t
 | <a id="checksum-mismatch"></a>Right size, wrong checksum | Bad dump, modified file or another revision. For the BIOS, only the Model 2 U.S. v2.00W works. |
 | <a id="already-patched"></a>Already patched | That's the patcher's own output. Use it directly. Re-patch from your originals to get a new build. |
 | <a id="saturn-image"></a>That's a Sega Saturn image | Saturn builds of this port can't be patched again. Pick your Sega CD files. |
-| <a id="wrong-region"></a>Wrong region | The Japanese slot takes the Japanese disc and the U.S. slot takes the U.S. disc. European discs don't work. |
+| <a id="wrong-region"></a>Wrong region or pressing | The Japanese slot takes the Japanese disc and the U.S. slot takes the U.S. disc. European discs don't work. The U.S. disc must be the [Redump disc 29188](http://redump.org/disc/29188/) pressing. The RE125 pressings (Redump 24557 and 29653) differ in track 13 and don't work. |
 | <a id="wrong-game"></a>Header says another region | The disc header doesn't match the slot. Check which disc you picked. |
 | <a id="out-of-memory"></a>Ran out of memory | Close other tabs and apps. Use desktop Chrome on a 64-bit computer with 4 GiB free. |
 | <a id="mobile-browser"></a>Phone or tablet | Use a computer. |
