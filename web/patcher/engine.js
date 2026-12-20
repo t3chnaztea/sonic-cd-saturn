@@ -182,8 +182,7 @@ const SonicPatch = (() => {
       if (!files.length) continue;
       const bins = files.filter(f => ext(f.name) === 'bin'), cues = files.filter(f => ext(f.name) === 'cue');
       if (!bins.length && cues.length) {
-        PE.configure({extensions: []});
-        const sheet = PE.check({name: cues[0].name, size: cues[0].size, head: new Uint8Array(await cues[0].slice(0, 4096).arrayBuffer()), headerId: ''});
+        const sheet = PE.check({name: cues[0].name, size: cues[0].size, head: new Uint8Array(await cues[0].slice(0, 4096).arrayBuffer()), headerId: '', sheetAlone: true});
         raise(sheet && sheet.code === 'SHEET_ONLY' ? sheet : own('SHEET_ONLY', 'That\'s only the CUE sheet.', disc(r)[1], 'Pick it together with every BIN file it lists.'));
       }
       const expected = data.sources.filter(s => s.role === r).map(s => s.name);
@@ -224,10 +223,8 @@ const SonicPatch = (() => {
     const text = String((error && error.message) || error || '');
     let e;
     if (!PE) return {message: text || 'The patch could not be completed.', error: null};
-    // Chrome reports a failed WebAssembly.Memory grow as "could not allocate memory",
-    // which the catalog's isOutOfMemory() does not match yet.
-    const oom = x => x && (PE.isOutOfMemory(x) || /could not allocate memory/i.test(String(x.message || x)));
-    const asOom = x => PE.isOutOfMemory(x) ? PE.fromException(x, ctx) : PE.fromException(new RangeError('Out of memory: ' + String(x.message || x)), ctx);
+    const oom = x => x && PE.isOutOfMemory(x);
+    const asOom = x => PE.fromException(x, ctx);
     if (oom(error)) e = asOom(error);
     else if (error && error.stage === 'runtime' && oom(error.cause)) e = asOom(error.cause);
     else if (/required patcher file is unavailable|Failed to fetch|NetworkError|Load failed/i.test(text))

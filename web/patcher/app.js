@@ -5,8 +5,7 @@
   const run = $('run'), cancel = $('cancel'), status = $('status'), meter = $('progress');
   // patcher-errors.js (shared catalog). The page still works if it failed to load.
   const PE = window.PatcherErrors, errorBox = $('patch-error');
-  // render() adds patcher-warning but never removes it, so reset it per render.
-  const show = problem => { errorBox.classList.remove('patcher-warning'); PE.render(problem, errorBox); };
+  const show = problem => PE.render(problem, errorBox);
   if (PE) PE.configure({project: 'sonic-cd-saturn-patcher', version: SONIC_RELEASE.version, repo: 't3chnaztea/sonic-cd-saturn', troubleshootingUrl: 'https://github.com/t3chnaztea/sonic-cd-saturn'});
   const envProblem = PE ? PE.browserCheck() : null;
   let worker, urls = [];
