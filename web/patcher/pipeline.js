@@ -103,6 +103,9 @@ const SonicPipeline = (() => {
       script(new URL('vendor/pyodide/pyodide.js',base));
       py=await loadPyodide({indexURL:new URL('vendor/pyodide/',base).href});
       await py.loadPackage('pillow');
+    } catch(error) {
+      // Tagged so the worker can tell a runtime start failure from a conversion bug.
+      throw Object.assign(Error('The Python runtime did not start: '+String(error&&error.message||error).slice(0,200)),{stage:'runtime',cause:error});
     } finally {
       self.fetch=originalFetch;self.importScripts=originalImport;
     }

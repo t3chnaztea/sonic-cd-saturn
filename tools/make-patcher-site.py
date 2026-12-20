@@ -31,7 +31,7 @@ def main():
         raise ValueError('Auditor source changed; rerun the recipe audit')
     lock=json.loads((ROOT/'web/patcher/pipeline-lock.json').read_text())
     files={*verified(ROOT),'web/patcher/vendor/runtime-lock.json'}
-    files.update('web/patcher/'+name for name in ['index.html','style.css','app.js','worker.js','engine.js','release.js','audio.js','native.js','pyfs.js','pipeline.js','pipeline-lock.json','py/bootstrap.py'])
+    files.update('web/patcher/'+name for name in ['index.html','style.css','app.js','worker.js','patcher-errors.js','engine.js','release.js','audio.js','native.js','pyfs.js','pipeline.js','pipeline-lock.json','py/bootstrap.py'])
     for row in lock['project']:
         name=row['path']
         if name.startswith(('/','.'))or '..'in Path(name).parts or not (name.startswith(('src/','tools/'))or name in ('sources.lock.json','Makefile')):raise ValueError('Unsafe browser code input')
