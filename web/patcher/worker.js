@@ -1,5 +1,5 @@
 'use strict';
-importScripts('release.js', 'engine.js', 'audio.js', 'pyfs.js', 'native.js', 'pipeline.js');
+importScripts('release.js', 'patcher-errors.js', 'engine.js', 'audio.js', 'pyfs.js', 'native.js', 'pipeline.js');
 let running=false;
 onmessage = async event => {
   if(running)return;
@@ -32,5 +32,9 @@ onmessage = async event => {
     lap('build and verify final BIN');
     timing({step:'total',ms:Math.round(performance.now()-started)});
     postMessage({kind: 'result', result});
-  } catch (error) { postMessage({kind: 'error', message: error.message || 'The patch could not be completed.'}); }
+  } catch (error) {
+    // Every failure becomes a catalog error (patcher-errors.js) with a fix the player can act on.
+    const {message, error: problem} = SonicPatch.describe(error, {});
+    postMessage({kind: 'error', message: message || 'The patch could not be completed.', error: problem});
+  }
 };

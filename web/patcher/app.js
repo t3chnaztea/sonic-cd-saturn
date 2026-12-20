@@ -3,6 +3,11 @@
   const $ = id => document.getElementById(id);
   const form = $('patch-form'), inputs = ['japanese','american','bios'].map($);
   const run = $('run'), cancel = $('cancel'), status = $('status'), meter = $('progress');
+  // patcher-errors.js (shared catalog). The page still works if it failed to load.
+  const PE = window.PatcherErrors, errorBox = $('patch-error');
+  const show = problem => PE.render(problem, errorBox);
+  if (PE) PE.configure({project: 'sonic-cd-saturn-patcher', version: SONIC_RELEASE.version, repo: 't3chnaztea/sonic-cd-saturn', troubleshootingUrl: 'https://github.com/t3chnaztea/sonic-cd-saturn'});
+  const envProblem = PE ? PE.browserCheck() : null;
   let worker, urls = [];
   const STEP23_ESTIMATE = 17 * 60 * 1000, LOG_LIMIT = 250;
   let started = null, ended = null, step23Started = null, lastUpdate = null, timer, lastLog = '';
@@ -52,6 +57,7 @@
   function clear() {
     urls.forEach(url => URL.revokeObjectURL(url)); urls = [];
     $('downloads').replaceChildren(); $('results').hidden = true;
+    if (envProblem) show(envProblem); else { errorBox.hidden = true; errorBox.replaceChildren(); }
     meter.value = 0;
   }
   function busy(value) {
@@ -60,7 +66,10 @@
     cancel.hidden = !value;
     form.setAttribute('aria-busy', String(value));
   }
-  function message(text, error = false) { status.textContent = text; status.dataset.error = String(error); logActivity(text); }
+  function message(text, error = false, problem = null) {
+    status.textContent = text; status.dataset.error = String(error); logActivity(text);
+    if (problem && PE) show(problem);
+  }
   function stop(state = 'Stopped') {
     worker?.terminate(); worker = undefined; busy(false);
     if (started !== null) { ended = Date.now(); tick(); $('activity-state').textContent = state; }
@@ -74,15 +83,15 @@
     event.preventDefault(); if (worker || run.disabled) return;
     clear(); startActivity(); busy(true); message('Starting local verification.');
     try { worker = new Worker('worker.js'); }
-    catch { stop('Error'); message('This browser cannot start the patch worker. Open the site from localhost in a current desktop browser.', true); return; }
+    catch (error) { stop('Error'); message('This browser cannot start the patch worker. Open the site from localhost in a current desktop browser.', true, PE && (PE.browserCheck() || PE.fromException(error))); return; }
     const activeWorker = worker;
-    worker.onerror = () => { if (worker !== activeWorker) return; stop('Error'); clear(); message('The patch worker stopped. Close unused tabs and try again in a current desktop browser.', true); };
+    worker.onerror = event => { if (worker !== activeWorker) return; event.preventDefault?.(); stop('Error'); clear(); message('The patch worker stopped. Close unused tabs and try again in a current desktop browser.', true, PE && PE.fromException(new Error(event.message || 'The patch worker stopped.'))); };
     worker.onmessage = event => {
       if (worker !== activeWorker) return;
       const data = event.data;
       if (data.kind === 'progress') { message(data.message); meter.value = data.value; }
       else if (data.kind === 'timing') console.info('[patcher-timing] ' + JSON.stringify(data.row));
-      else if (data.kind === 'error') { stop('Error'); clear(); message(data.message, true); }
+      else if (data.kind === 'error') { stop('Error'); clear(); message(data.message, true, data.error); }
       else if (data.kind === 'result') {
         const {bin, cue, receipt} = data.result;
         const receiptName = `sonic-cd-saturn-${SONIC_RELEASE.version.toLowerCase().replace(/\./g, '')}-receipt.json`;
@@ -101,5 +110,10 @@
     worker.postMessage({files});
   });
   if (!window.Worker || !window.crypto?.subtle) message('Open this site from localhost in a current desktop browser. Web Workers and secure-context hashing are required.', true);
+  if (PE) {
+    if (envProblem) show(envProblem);
+    // Anything that escapes the handlers above still ends in a readable error.
+    PE.install(errorBox, () => { if (worker) stop('Error'); else busy(false); status.dataset.error = 'true'; });
+  }
   busy(false);
 })();
