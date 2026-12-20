@@ -48,6 +48,12 @@ M4 run. This is an estimate. Reaching zero does not cancel the conversion.
 The clock runs on the page while the conversion worker is busy. Only actual
 worker messages enter the log or advance the progress bar. Cancel and errors
 freeze the clocks. A new run clears the log. The log keeps the latest250 entries.
+Bad input stops with a catalog error from patcher-errors.js (vendored from the shared
+catalog; do not edit it here). engine.js diagnoses each file before hashing: archives,
+CHD/ECM, missing or extra tracks, CUE without BINs, single-BIN images, wrong region,
+Saturn images and the patcher's own output. `node tools/test-patcher-errors.cjs` runs
+every case on synthetic files, the catalog self-test and tools/test-browser-patch.cjs.
+The error list is in the root README under Troubleshooting.
 The fast presentation check is `tools/test-patcher-activity-ui.cjs`; it uses
 simulated worker messages and does not convert game data.
 The page has no account, analytics, external fonts or upload endpoint. Reference

@@ -84,6 +84,36 @@ orca_earth_md is making a separate Sonic CD port for the Saturn. It was shown on
 - Collision Chaos checks object touches in four passes. The original uses one loop that stops at the first hit.
 - Jump headroom in the Stardust Speedway special stage still needs a console check.
 
+## Troubleshooting
+
+The Easy Patcher names the problem and the fix when it stops. Each error links to its row here. Run every bad-input test with `node tools/test-patcher-errors.cjs` (synthetic files only, no game data).
+
+| Error | Fix |
+|---|---|
+| <a id="archive"></a>That's a ZIP/7z/RAR archive | Extract it, then pick the BIN and CUE files inside. |
+| <a id="compressed-image"></a>That's a CHD or ECM | Convert it back: `chdman extractcd` for CHD, `unecm` for ECM. Then pick the BIN and CUE. |
+| <a id="empty-file"></a>That file is empty | The copy or download didn't finish. Copy it again. |
+| <a id="wrong-file"></a>That's a web page or PDF | You saved a page, not the game. Use your own clean dump. |
+| <a id="not-bin-cue"></a>That's a .iso, .img or other file | Each disc needs its BIN/CUE set: one CUE plus 35 BIN tracks. |
+| <a id="sheet-only"></a>That's only the CUE sheet | Pick the CUE together with every BIN it lists. |
+| <a id="missing-cue"></a>The CUE sheet is missing | Pick the CUE with the BIN tracks. `sonic.bin` needs `sonic.cue`. |
+| <a id="missing-files"></a>Tracks or files are missing | The message lists the track numbers. Pick all 35 tracks and keep the original file names. |
+| <a id="extra-files"></a>Too many tracks or BIOS files | The U.S. disc has 35 tracks. Pick one BIOS file. |
+| <a id="single-bin"></a>That's a single-BIN image | Pick the 35-track set. For the U.S. disc, a single BIN works only as the exact `sonic.bin` plus `sonic.cue` layout. |
+| <a id="too-small"></a>Smaller than the clean dump | It's trimmed, compressed or incomplete. Use a full dump. |
+| <a id="too-large"></a>Bigger than the clean dump | Different format or release. Check it against the size and SHA-256 in the message. |
+| <a id="checksum-mismatch"></a>Right size, wrong checksum | Bad dump, modified file or another revision. For the BIOS, only the Model 2 U.S. v2.00W works. |
+| <a id="already-patched"></a>Already patched | That's the patcher's own output. Use it directly. Re-patch from your originals to get a new build. |
+| <a id="saturn-image"></a>That's a Sega Saturn image | Saturn builds of this port can't be patched again. Pick your Sega CD files. |
+| <a id="wrong-region"></a>Wrong region | The Japanese slot takes the Japanese disc and the U.S. slot takes the U.S. disc. European discs don't work. |
+| <a id="wrong-game"></a>Header says another region | The disc header doesn't match the slot. Check which disc you picked. |
+| <a id="out-of-memory"></a>Ran out of memory | Close other tabs and apps. Use desktop Chrome on a 64-bit computer with 4 GiB free. |
+| <a id="mobile-browser"></a>Phone or tablet | Use a computer. |
+| <a id="browser-unsupported"></a>Browser can't run the patcher | Use current desktop Chrome. |
+| <a id="file-unreadable"></a>Lost access to the file | Copy it to a local folder, reload, pick it again. |
+| <a id="network"></a>A patcher file didn't download | Check your connection. Allow this page and raw.githubusercontent.com in your blocker, then reload. |
+| <a id="unexpected"></a>Something went wrong | Copy the diagnostic line and open an issue with it. |
+
 ## Screenshots
 
 These stills are V0.078 in Beetle Saturn, scaled 2x. They are emulator captures. V0.082 has since run on my Saturn with SAROO, including CD++.
